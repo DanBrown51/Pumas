@@ -23,6 +23,7 @@ kit.score(function (S, T) {
   });
   S.fx('sparkle', sc + 2.636 + 0.12, { vel: 52 }); // Joshua hat-trick stamp
   const win = sc + 3.236;
+  if (window.RES && window.RES.them === 0) S.fx('sparkle', win + 0.27, { vel: 52 }); // clean sheet stamp
   [-0.4, -0.32, -0.24, -0.18, -0.12, -0.07, -0.03].forEach((d, i) => S.drum('snare', { t: win + d, vel: 56 + i * 7 }));
   S.drum('crash', { t: win, vel: 100 });
   S.drum('kick', { t: win, vel: 108 });
@@ -43,8 +44,8 @@ kit.score(function (S, T) {
   [0.4, 0.9, 1.4, 1.9].forEach((d, i) => { S.drum('tom', { t: T.stats + d, vel: 70 + i * 6 }); S.fx('pop', T.stats + d + 0.05, { vel: 50, pitch: 1 + i * 0.08 }); });
   S.drums({ snare: 'xxxxxxxx' }, { from: 21, step: 0.125, repeat: 1, vel: 66 });
 
-  // player of the match card (8 beats from beat 22)
-  const B = 22, N = 1;
+  // award cards, then Zac's clean-sheet card if there is one (8 beats each from beat 22)
+  const B = 22, N = Object.keys(T).filter((k) => /^(award|keeper)/.test(k)).length;
   S.drum('crash', { beat: B, vel: 82 });
   S.drums({ kick: 'x.x.x.x.', clap: '..x...x.' }, { from: B, repeat: N, vel: 82 });
   S.drums({ hat: 'xoxoxoxoxoxoxoxo' }, { from: B, step: 0.25, repeat: N * 2, vel: 40 });

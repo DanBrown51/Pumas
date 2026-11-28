@@ -10,3 +10,8 @@ Used by Claude after each game (on the "full time" signal):
 `scorer.html` (https://danbrown51.github.io/Pumas/scorer.html) is a copy of the tracker that saves on the parent's phone only.
 At full time they tap "Send to Dan", which sends a WhatsApp message ending in a `PUMAS-DATA {...}` line.
 Import: save the message to a file, `python3 tools/scorer_import.py msg.txt writes.json`, then write those docs to the tracker db (ArtifactData batch), then run the normal full-time routine.
+
+## Results video template (tools/results-video/src-latest)
+Copy these modules into each new result film, refresh `window.RES` in shared.js, and set GT/KF/WIN (scene-score.js) and EV/win (score.js) from the goal minutes.
+- Hat-trick stamp: automatic when a Pumas player scores three.
+- Clean sheet (opposition scored 0): "Clean sheet!" stamp over their 0 at full time (automatic), plus list `keeper` (scene-keeper.js, 3.84s) in scenes.json after the award cards. If Zac already has an award card, skip `keeper` and add " · clean sheet" to his award label.
