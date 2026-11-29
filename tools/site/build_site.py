@@ -44,6 +44,9 @@ for m in matches:
     LSm[-1]['ag'] = ag
     LSm[-1]['miss'] = sorted(miss)
     LSm[-1]['tr'] = any(e['stat'] in 'aws' for e in ev)
+    # timed taps for the momentum chart and involvement strip: [player index, stat, half, minute, added]
+    LSm[-1]['tl'] = [[PL.index(e['player']), e['stat'], e.get('half') or 1, e['min'], e.get('add') or 0] for e in ev if e.get('min') is not None and e['player'] in PL]
+    LSm[-1]['agt'] = [[a.get('half') or 1, a['min'], a.get('add') or 0] for a in am if isinstance(a, dict)]
 first_tracked = next((dlabel(m['date']) for m in matches if any(e['match'] == m['id'] and e['stat'] in 'aws' for e in events)), None)
 LS = {'season': SEASON, 'updated': datetime.date.today().isoformat(), 'tracked': first_tracked, 'matches': LSm, 'players': tot}
 
