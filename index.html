@@ -622,7 +622,7 @@ function mcharts(m){
   var mx=Math.max.apply(null,wins.concat([1]));
   var W=760,x0=30,x1=740,base=250,bw=(x1-x0)/10,X=function(v){return x0+(x1-x0)*Math.min(v,50)/50;};
   var s='<svg viewBox="0 0 '+W+' 350" width="100%" class="mch" role="img" aria-label="Ball wins every 5 minutes with goals marked">';
-  wins.forEach(function(v,i){var hh=v/mx*140,x=x0+i*bw+6;s+='<rect x="'+x.toFixed(1)+'" y="'+(base-hh).toFixed(1)+'" width="'+(bw-12).toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="6" fill="'+(v===mx?'#F47B20':'rgba(244,123,32,.55)')+'"/>'+(v?'<text x="'+(x+(bw-12)/2).toFixed(1)+'" y="'+(base-hh-10).toFixed(1)+'" text-anchor="middle" class="v">'+v+'</text>':'');});
+  wins.forEach(function(v,i){var hh=v/mx*140,x=x0+i*bw+6;s+='<rect x="'+x.toFixed(1)+'" y="'+(base-hh).toFixed(1)+'" width="'+(bw-12).toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="6" fill="rgba(244,123,32,.55)"/>'+(v?'<text x="'+(x+(bw-12)/2).toFixed(1)+'" y="'+(base-hh-10).toFixed(1)+'" text-anchor="middle" class="v">'+v+'</text>':'');});
   s+='<line x1="'+x0+'" y1="'+base+'" x2="'+x1+'" y2="'+base+'" stroke="#555" stroke-width="2"/>';
   s+='<line x1="'+X(25)+'" y1="40" x2="'+X(25)+'" y2="'+(base+6)+'" stroke="#666" stroke-dasharray="6 6" stroke-width="2"/><text x="'+X(25)+'" y="30" text-anchor="middle" class="t">HT</text>';
   [0,10,20,30,40,50].forEach(function(t){s+='<text x="'+X(t)+'" y="'+(base+32)+'" text-anchor="middle" class="t">'+t+'’</text>';});
