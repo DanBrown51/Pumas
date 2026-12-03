@@ -4,6 +4,7 @@ import json, sys, re
 txt = open(sys.argv[1]).read()
 m = re.search(r'PUMAS-DATA (\{.*\})', txt, re.S)
 d = json.loads(m.group(1))
+if d.get('m', {}).get('test'): sys.exit('Test match - nothing imported.')
 P = ['Eryk','Fletcher','George','Hudson','Joshua','Kyan','Luke','Noah','Oscar','Zac']
 mid = 'sc' + d['id']
 match = dict(d['m']); match['id'] = mid; match.setdefault('against', 0); match['src'] = 'scorer'

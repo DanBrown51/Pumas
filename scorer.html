@@ -23,6 +23,9 @@
 :root[data-theme="dark"]{ --bg:#000000; --ink:#ffffff; --muted:#a3a3a3; --line:#2a2a2a; --chip:#161616; color-scheme:dark; }
 html{ scroll-padding-top:env(safe-area-inset-top,0px); }
 *,*::before,*::after{ box-sizing:border-box; }
+.backbar{ max-width:560px; margin:0 auto; padding:10px 14px 4px; }
+.backbar a{ color:var(--ink); font-weight:600; text-decoration:none; font-size:15px; }
+.testflag{ background:var(--ink); color:var(--bg); font-weight:700; font-size:13px; text-align:center; border-radius:8px; padding:4px 8px; margin:6px 0 0; }
 body{ margin:0; background:var(--bg); color:var(--ink); font-family:"Barlow",system-ui,-apple-system,sans-serif; font-size:16px; line-height:1.4; }
 button{ font:inherit; color:inherit; }
 .wrap{ max-width:560px; margin:0 auto; padding:0 14px 96px; }
@@ -234,6 +237,7 @@ td:first-child{ font-weight:600; }
 </style>
 </head>
 <body>
+<nav class="backbar"><a href="./">← Back to Pumas site</a></nav>
 <div class="wrap" id="app">
   <div class="empty" id="loading"><p>Loading…</p></div>
 </div>
@@ -263,6 +267,7 @@ td:first-child{ font-weight:600; }
   <div class="form" id="formBox"></div>
   <ul class="list" id="matchList"></ul>
   <div class="row-btns"><button id="mClose">Close</button><button id="mNew" class="primary" hidden>Start match</button></div>
+  <div class="row-btns"><button id="mTest">Try a test match</button></div>
 </section>
 
 <section class="sheet" id="totalsSheet" hidden aria-labelledby="tTitle">
@@ -387,7 +392,9 @@ td:first-child{ font-weight:600; }
     } else {
       const f = document.createElement('p'); f.textContent = 'Dan hasn’t set up the next match yet. Check back closer to kick-off.'; e.append(f);
     }
-    if (matches.length) {
+    const bt = document.createElement('button'); bt.textContent = 'Try a test match';
+    bt.style.cssText = 'margin:8px 0 0 8px;background:transparent;border:2px solid var(--ink);color:var(--ink)'; bt.onclick = startTest; e.append(bt);
+    if (real().length) {
       const b2 = document.createElement('button'); b2.textContent = 'Open a past match';
       b2.style.cssText = 'margin-left:8px;background:transparent;border:2px solid var(--ink);color:var(--ink)'; b2.onclick = openMatches; e.append(b2);
     }
@@ -425,6 +432,7 @@ td:first-child{ font-weight:600; }
     };
     ck.append(ctime, cadd, cphase, creset, cbtn);
     board.append(ck, sc);
+    if (m.test) { const tf = document.createElement('p'); tf.className = 'testflag'; tf.textContent = 'TEST MATCH · doesn’t count towards season stats'; board.append(tf); }
 
     const key = document.createElement('div'); key.className = 'key';
     ROWSTATS.forEach(([, n]) => { const s = document.createElement('span'); s.textContent = n; key.append(s); });
@@ -578,6 +586,7 @@ td:first-child{ font-weight:600; }
     });
     AWARDS.forEach(([k]) => { const sel = built.selects[k]; if (document.activeElement !== sel) sel.value = m[k] || ''; sel.classList.toggle('set', !!m[k]); });
     $('undoBtn').disabled = !undo.some((u) => u.match === m.id);
+    $('sendBtn').textContent = m.test ? 'End test' : 'Send to Dan';
   }
 
   function tap(name, k){
@@ -715,6 +724,22 @@ td:first-child{ font-weight:600; }
     [...$('venueSeg').children].forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
   };
   $('newCancel').onclick = () => { closeAll(); render(); };
+  const real = () => matches.filter((m) => !m.test);
+  function clearTest(){
+    matches.filter((m) => m.test).forEach((m) => {
+      Object.keys(events).forEach((id) => { if (events[id].match === m.id) delete events[id]; });
+      Object.keys(ballots).forEach((id) => { if (ballots[id].match === m.id) delete ballots[id]; });
+    });
+    matches = real(); lsSet();
+  }
+  function startTest(){
+    clearTest();
+    const m = { id: 'test-' + uid(), test: true, opp: 'Test team', date: today(), venue: 'Home', against: 0, halfLen: 25, createdAt: Date.now() };
+    matches.push(m); currentId = m.id; closeAll(); built = null; render(); saveMatch(m);
+  }
+  function endTest(){
+    clearTest(); currentId = null; pickCurrent(); built = null; closeAll(); render();
+  }
   function fixtureMatch(){ return FIXTURE ? matches.find((m) => m.id === FIXTURE.id) : null; }
   function startFixture(){
     if (!FIXTURE) return;
@@ -736,7 +761,7 @@ td:first-child{ font-weight:600; }
     const ul = $('matchList'); ul.replaceChildren();
     const sorted = sortDesc(matches);
     const outcome = (m) => { if (m.clock && m.clock.phase && m.clock.phase !== 'ft') return 'live'; const a = pumasGoals(m.id), b = m.against || 0; return a > b ? 'W' : a === b ? 'D' : 'L'; };
-    const done = sorted.filter((m) => outcome(m) !== 'live');
+    const done = sorted.filter((m) => !m.test && outcome(m) !== 'live');
     const fb = $('formBox'); fb.replaceChildren(); fb.hidden = !done.length;
     if (done.length) {
       const last5 = done.slice(0, 5).reverse();
@@ -758,7 +783,7 @@ td:first-child{ font-weight:600; }
       left.append(o, meta);
       const rw = document.createElement('span'); rw.className = 'resw';
       const res = document.createElement('span'); res.className = 'res'; res.textContent = pumasGoals(m.id) + '–' + (m.against || 0);
-      const r = outcome(m); const badge = document.createElement('span'); badge.className = 'wdl ' + r; badge.textContent = r === 'live' ? 'Live' : r;
+      const r = m.test ? 'live' : outcome(m); const badge = document.createElement('span'); badge.className = 'wdl ' + r; badge.textContent = m.test ? 'Test' : r === 'live' ? 'Live' : r;
       badge.setAttribute('aria-label', r === 'W' ? 'Won' : r === 'D' ? 'Drew' : r === 'L' ? 'Lost' : 'In progress');
       rw.append(res, badge);
       b.append(left, rw);
@@ -772,12 +797,13 @@ td:first-child{ font-weight:600; }
   $('matchesBtn').onclick = openMatches;
   $('mClose').onclick = () => { closeAll(); render(); };
   $('mNew').onclick = startFixture;
+  $('mTest').onclick = startTest;
 
   function totals(){
-    const tot = {}; PLAYERS.forEach(([n]) => tot[n] = Object.assign(blank(), { mgr:0, par:0, apps: matches.filter((m) => !(m.missing || []).includes(n)).length }));
-    matches.forEach((m) => AWARDS.forEach(([k]) => { if (m[k] && tot[m[k]]) tot[m[k]][k] += 1; }));
+    const tot = {}; PLAYERS.forEach(([n]) => tot[n] = Object.assign(blank(), { mgr:0, par:0, apps: real().filter((m) => !(m.missing || []).includes(n)).length }));
+    real().forEach((m) => AWARDS.forEach(([k]) => { if (m[k] && tot[m[k]]) tot[m[k]][k] += 1; }));
     Object.values(events).forEach((ev) => {
-      if (!matches.some((m) => m.id === ev.match)) return;
+      if (!real().some((m) => m.id === ev.match)) return;
       const o = tot[ev.player] || (tot[ev.player] = Object.assign(blank(), { mgr:0, par:0 }));
       if (ev.stat in o) o[ev.stat] += 1;
     });
@@ -795,7 +821,7 @@ td:first-child{ font-weight:600; }
       [['apps']].concat(STATS, AWARDS).forEach(([k]) => { const td = document.createElement('td'); td.textContent = tot[n][k]; tr.append(td); });
       tb.append(tr);
     });
-    $('tNote').textContent = matches.length + (matches.length === 1 ? ' match' : ' matches') + ' recorded' + (mode === 'local' ? ', saved on this phone only.' : '.');
+    $('tNote').textContent = real().length + (real().length === 1 ? ' match' : ' matches') + ' recorded' + (mode === 'local' ? ', saved on this phone only.' : '.');
     $('tStatus').textContent = '';
     closeAll(); $('totalsSheet').hidden = false;
   }
@@ -811,7 +837,7 @@ td:first-child{ font-weight:600; }
   function renderDash(){
     const ds = $('dashSheet'); if (ds.hidden) return;
     ds.classList.toggle('viewer', viewOnly);
-    const asc = [...matches].sort((a, b) => (String(a.date) + String(a.createdAt).padStart(15, '0')) > (String(b.date) + String(b.createdAt).padStart(15, '0')) ? 1 : -1);
+    const asc = [...real()].sort((a, b) => (String(a.date) + String(a.createdAt).padStart(15, '0')) > (String(b.date) + String(b.createdAt).padStart(15, '0')) ? 1 : -1);
     const done = asc.filter((m) => !isLive(m));
     const n = (r) => done.filter((m) => resOf(m) === r).length;
     const gf = done.reduce((t, m) => t + pumasGoals(m.id), 0), ga = done.reduce((t, m) => t + (m.against || 0), 0);
@@ -885,7 +911,7 @@ td:first-child{ font-weight:600; }
   $('tClose').onclick = () => { closeAll(); render(); };
   $('tExport').onclick = async () => {
     const lines = [['date','opponent','venue','pumas','against','player','played','goals','assists','ball_wins','saves','managers_player','parents_player','goal_minutes'].join(',')];
-    [...matches].sort((a,b) => a.date > b.date ? 1 : -1).forEach((m) => {
+    [...real()].sort((a,b) => a.date > b.date ? 1 : -1).forEach((m) => {
       const t = tallyFor(m.id);
       PLAYERS.forEach(([n]) => {
         const p = t[n] || blank();
@@ -945,7 +971,7 @@ td:first-child{ font-weight:600; }
     const st = el('p', 'status');
     sendSheet.append(h, note, pre, btns, btns2, st);
   }
-  document.getElementById('sendBtn').onclick = openSend;
+  document.getElementById('sendBtn').onclick = () => { const m = current(); if (m && m.test) endTest(); else openSend(); };
 
 
   /* ---------- start ---------- */
@@ -953,7 +979,7 @@ td:first-child{ font-weight:600; }
     if (currentId && matches.some((m) => m.id === currentId)) return;
     if (fixtureMatch()) { currentId = FIXTURE.id; return; }
     if (FIXTURE && FIXTURE.date >= today()) { currentId = null; return; }
-    const s = sortDesc(matches);
+    const s = sortDesc(real());
     currentId = s.length ? s[0].id : null;
   }
   const local = lsGet();
