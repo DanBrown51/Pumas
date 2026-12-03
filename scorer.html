@@ -31,10 +31,11 @@ button{ font:inherit; color:inherit; }
 .board{ position:sticky; top:env(safe-area-inset-top,0px); z-index:5; background:var(--orange); color:var(--on-orange); margin:0 -14px; padding:8px 14px 8px; }
 .board-top{ display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:14px; font-weight:600; }
 .board-top button{ background:transparent; border:2px solid var(--on-orange); border-radius:999px; padding:4px 12px; cursor:pointer; font-weight:600; font-size:14px; }
-.score{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:8px; margin-top:4px; }
+.score{ display:grid; grid-template-columns:minmax(0,.7fr) auto minmax(0,1.3fr); align-items:center; gap:8px; margin-top:4px; }
 .oppwrap{ display:flex; align-items:center; justify-content:flex-end; gap:6px; min-width:0; }
-.team{ font-family:"Barlow Condensed",sans-serif; font-weight:600; font-size:20px; line-height:1.05; overflow-wrap:anywhere; }
-.team.right{ text-align:right; }
+.team{ font-family:"Barlow Condensed",sans-serif; font-weight:600; font-size:20px; line-height:1.05; overflow-wrap:break-word; hyphens:none; }
+.team.right{ text-align:right; font-size:18px; min-width:0; }
+@media (max-width:370px){ .team.right{ font-size:15px; } }
 .nums{ font-family:"Barlow Condensed",sans-serif; font-weight:800; font-size:44px; line-height:.95; display:flex; align-items:center; gap:8px; font-variant-numeric:tabular-nums; }
 .opp-ctl{ display:flex; justify-content:flex-end; gap:8px; margin-top:6px; }
 .opp-ctl{ display:flex; gap:4px; margin:0; flex:none; }
@@ -261,7 +262,7 @@ td:first-child{ font-weight:600; }
   <p class="note">Pick a game to view or keep scoring.</p>
   <div class="form" id="formBox"></div>
   <ul class="list" id="matchList"></ul>
-  <div class="row-btns"><button id="mClose">Close</button><button id="mNew" class="primary">New match</button></div>
+  <div class="row-btns"><button id="mClose">Close</button><button id="mNew" class="primary" hidden>Start match</button></div>
 </section>
 
 <section class="sheet" id="totalsSheet" hidden aria-labelledby="tTitle">
@@ -286,6 +287,8 @@ td:first-child{ font-weight:600; }
   const ROWSTATS = STATS.filter(([k]) => k !== 'w');
   let viewMode = (() => { try { return localStorage.getItem('pumas-tracker-mode') || 'wins'; } catch (e) { return 'wins'; } })();
   const AWARDS = [['mgr', "Manager's player"], ['par', "Parents' player"]];
+  // This week's game. Only Dan sets this (in the repo); parents can't create matches.
+  const FIXTURE = { id: '2026-12-06-academy-soccer', opp: 'Academy Soccer', date: '2026-12-06', venue: 'Away', ko: '10:00', place: 'The Warren', halfLen: 25 };
 
   let db = null, mode = 'local';
   let matches = [];              // [{id, opp, date, venue, against, createdAt}]
@@ -375,8 +378,15 @@ td:first-child{ font-weight:600; }
     const e = document.createElement('div'); e.className = 'empty';
     const h = document.createElement('h1'); h.textContent = 'Pumas match scorer';
     const p = document.createElement('p'); p.textContent = 'Scoring for the Pumas while Dan is away. Start the match, tap players as things happen, then tap “Send to Dan” at full time. Everything is saved on this phone as you go.';
-    const b = document.createElement('button'); b.textContent = 'Start a match'; b.onclick = openNew;
-    e.append(h, p, b);
+    e.append(h, p);
+    if (FIXTURE && !fixtureMatch()) {
+      const f = document.createElement('p'); f.style.fontWeight = '600';
+      f.textContent = 'This week: ' + (FIXTURE.venue === 'Away' ? FIXTURE.opp + ' v Pumas' : 'Pumas v ' + FIXTURE.opp) + ' · ' + fmtDate(FIXTURE.date) + (FIXTURE.ko ? ', ' + FIXTURE.ko + ' KO' : '') + (FIXTURE.place ? ' · ' + FIXTURE.place : '');
+      const b = document.createElement('button'); b.textContent = 'Start scoring'; b.onclick = startFixture;
+      e.append(f, b);
+    } else {
+      const f = document.createElement('p'); f.textContent = 'Dan hasn’t set up the next match yet. Check back closer to kick-off.'; e.append(f);
+    }
     if (matches.length) {
       const b2 = document.createElement('button'); b2.textContent = 'Open a past match';
       b2.style.cssText = 'margin-left:8px;background:transparent;border:2px solid var(--ink);color:var(--ink)'; b2.onclick = openMatches; e.append(b2);
@@ -705,7 +715,14 @@ td:first-child{ font-weight:600; }
     [...$('venueSeg').children].forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
   };
   $('newCancel').onclick = () => { closeAll(); render(); };
-  $('newSave').onclick = () => {
+  function fixtureMatch(){ return FIXTURE ? matches.find((m) => m.id === FIXTURE.id) : null; }
+  function startFixture(){
+    if (!FIXTURE) return;
+    let m = fixtureMatch();
+    if (!m) { m = { id: FIXTURE.id, opp: FIXTURE.opp, date: FIXTURE.date, venue: FIXTURE.venue, against: 0, halfLen: FIXTURE.halfLen || 25, createdAt: Date.now() }; matches.push(m); saveMatch(m); }
+    currentId = m.id; closeAll(); render();
+  }
+  $('newSave').onclick = () => { return;
     const opp = $('oppIn').value.trim();
     if (!opp) { $('oppIn').focus(); $('oppIn').placeholder = 'Enter the opponent to start'; return; }
     const hl = Math.round(Number($('halfIn').value)); 
@@ -748,11 +765,13 @@ td:first-child{ font-weight:600; }
       b.onclick = () => { currentId = m.id; closeAll(); render(); };
       li.append(b); ul.append(li);
     });
+    $('mNew').hidden = !FIXTURE || !!fixtureMatch();
+    if (FIXTURE) $('mNew').textContent = 'Start ' + FIXTURE.opp;
     closeAll(); $('matchesSheet').hidden = false;
   }
   $('matchesBtn').onclick = openMatches;
   $('mClose').onclick = () => { closeAll(); render(); };
-  $('mNew').onclick = openNew;
+  $('mNew').onclick = startFixture;
 
   function totals(){
     const tot = {}; PLAYERS.forEach(([n]) => tot[n] = Object.assign(blank(), { mgr:0, par:0, apps: matches.filter((m) => !(m.missing || []).includes(n)).length }));
@@ -932,6 +951,8 @@ td:first-child{ font-weight:600; }
   /* ---------- start ---------- */
   function pickCurrent(){
     if (currentId && matches.some((m) => m.id === currentId)) return;
+    if (fixtureMatch()) { currentId = FIXTURE.id; return; }
+    if (FIXTURE && FIXTURE.date >= today()) { currentId = null; return; }
     const s = sortDesc(matches);
     currentId = s.length ? s[0].id : null;
   }

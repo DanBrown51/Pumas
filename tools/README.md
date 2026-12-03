@@ -8,6 +8,7 @@ Used by Claude after each game (on the "full time" signal):
 
 ## Stand-in scorer (another parent)
 `scorer.html` (https://danbrown51.github.io/Pumas/scorer.html) is a copy of the tracker that saves on the parent's phone only.
+Parents can't create matches: the page only offers the match in the `FIXTURE` constant near the top of the script. Each week, set `FIXTURE` (id `YYYY-MM-DD-opponent`, opp, date, venue Home/Away, ko, place, halfLen) and push.
 At full time they tap "Send to Dan", which sends a WhatsApp message ending in a `PUMAS-DATA {...}` line.
 Import: save the message to a file, `python3 tools/scorer_import.py msg.txt writes.json`, then write those docs to the tracker db (ArtifactData batch), then run the normal full-time routine.
 
