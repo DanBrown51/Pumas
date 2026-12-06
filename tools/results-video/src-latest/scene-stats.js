@@ -18,9 +18,16 @@ const LAY = [];
   });
   if (pend) LAY.push([pend]);
 }
-const cardW = (g, width) => Math.min(220, Math.floor((width - 60 - (g[1].length - 1) * 18) / g[1].length));
+const GAP_R = 34;
+const cardW0 = (g, width) => Math.min(220, Math.floor((width - 60 - (g[1].length - 1) * 18) / g[1].length));
+// shrink every card evenly when the rows would run past the bottom of the frame
+const FIT = (() => { const sum = (a) => a.reduce((x, y) => x + y, 0);
+  const h = LAY.map((row) => Math.max(...row.map((g) => 1040 * cardW0(g, row.length === 1 ? 1080 : 540) / 720)));
+  const fixed = sum(LAY.map((row) => 66 + (row.some((g) => g[2] === 'GLS') ? 56 : 0))) + GAP_R * (LAY.length - 1);
+  return Math.min(1, (1860 - 470 - fixed) / Math.max(1, sum(h))); })();
+const cardW = (g, width) => Math.floor(cardW0(g, width) * FIT);
 const ROWH = LAY.map((row) => 66 + Math.max(...row.map((g) => Math.round(1040 * cardW(g, row.length === 1 ? 1080 : 540) / 720))) + (row.some((g) => g[2] === 'GLS') ? 56 : 0));
-const GAP_R = 34, TOTAL = ROWH.reduce((a, b) => a + b, 0) + GAP_R * (LAY.length - 1);
+const TOTAL = ROWH.reduce((a, b) => a + b, 0) + GAP_R * (LAY.length - 1);
 const TOP0 = Math.max(470, 470 + (1860 - 470 - TOTAL) / 2);
 const mini = (kit, name, val, lab, w, cap) => {
   const s = w / 720, h = Math.round(1040 * s);

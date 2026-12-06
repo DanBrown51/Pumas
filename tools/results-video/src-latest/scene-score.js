@@ -10,6 +10,7 @@ const WON = R.us > R.them;
 const RESULT = WON ? 'Win!' : R.us === R.them ? 'Draw' : 'Full time';
 const FORM = R.form || [];
 const FORM_T = WIN + 0.75;
+const FTS = Math.min(104, Math.floor((1000 - Math.max(0, FORM.length - 1) * 14) / Math.max(1, FORM.length))); // form tile size, shrinks to fit
 // deterministic confetti for a win
 const CONF = [];
 { let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -71,7 +72,7 @@ kit.scene('score', {
       (HAT ? '<div class="score-hat" style="position:absolute;left:' + ((HOME ? 290 : 790) - 260) + 'px;top:672px;width:520px;display:flex;justify-content:center;opacity:0"><p class="chip" style="font-size:44px;padding:8px 30px;white-space:nowrap">' + HAT.who + ' hat-trick!</p></div>' : '') +
       '<div class="words center score-win" style="top:' + (TL2 ? 1470 : 1440) + 'px"><p class="chip"' + (WON ? ' style="font-size:72px;padding:12px 56px;box-shadow:0 0 60px color-mix(in srgb, var(--main) 70%, transparent)"' : '') + '>' + RESULT + '</p></div>' +
       (FORM.length ? '<div class="words center score-form" style="top:' + (TL2 ? 1605 : 1580) + 'px;gap:22px"><p class="eyebrow">2026-27 form guide</p>' +
-        '<div style="display:flex;gap:16px;justify-content:center">' + FORM.map((r, i) => '<div class="score-ft" style="position:relative;width:104px;height:104px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-family:var(--display, var(--sans, system-ui, sans-serif));font-weight:800;font-size:78px;line-height:1;' +
+        '<div style="display:flex;gap:' + (FTS < 104 ? 14 : 16) + 'px;justify-content:center">' + FORM.map((r, i) => '<div class="score-ft" style="position:relative;width:' + FTS + 'px;height:' + FTS + 'px;border-radius:' + Math.round(FTS * 0.15) + 'px;display:flex;align-items:center;justify-content:center;font-family:var(--display, var(--sans, system-ui, sans-serif));font-weight:800;font-size:' + Math.round(FTS * 0.75) + 'px;line-height:1;' +
           (r === 'W' ? 'background:var(--main);color:var(--ground)' : r === 'D' ? 'background:color-mix(in srgb, var(--second) 35%, var(--ground));color:var(--second)' : 'background:var(--second);color:var(--ground)') +
           (i === FORM.length - 1 ? ';outline:6px solid var(--second);outline-offset:6px' : '') + '">' + r + '</div>').join('') + '</div>' +
         '<p class="sub score-rec">Played ' + FORM.length + ' \u00b7 Won ' + FORM.filter((r) => r === 'W').length + (FORM.some((r) => r === 'D') ? ' \u00b7 Drawn ' + FORM.filter((r) => r === 'D').length : '') + (FORM.some((r) => r === 'L') ? ' \u00b7 Lost ' + FORM.filter((r) => r === 'L').length : '') + '</p></div>' : '') +
@@ -167,7 +168,7 @@ kit.scene('score', {
       this.form.transform = 'translateY(' + lerp(30, 0, f) + 'px)';
       this.fts.forEach((st, i) => {
         const last = i === this.fts.length - 1;
-        const t0 = FORM_T + 0.1 + i * 0.1 + (last ? 0.35 : 0);
+        const t0 = FORM_T + 0.1 + i * Math.min(0.1, 0.9 / this.fts.length) + (last ? 0.35 : 0);
         const k = eob(seg(t, t0, t0 + 0.3), last ? 2.2 : 1.6);
         st.opacity = eo(seg(t, t0, t0 + 0.08));
         st.transform = 'scale(' + lerp(last ? 2.4 : 1.6, 1, k) + ') rotate(' + lerp(last ? -14 : -6, 0, k) + 'deg)';
