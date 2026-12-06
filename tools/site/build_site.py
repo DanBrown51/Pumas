@@ -39,13 +39,19 @@ for m in matches:
     am = list(m.get('againstMins') or [])
     ag = [fm(am[i]) if i < len(am) else None for i in range(them)]
     goals = [{'n': e['player'], 'min': (str(e['min']) + ('+' + str(e['add']) if e.get('add') else '')) if e.get('min') is not None else None} for e in ev if e['stat'] == 'g']
-    # pair each assist with the goal it set up: same half, within 2 minutes, a different player, nearest tap
+    # every assist belongs to a goal; a goal may have none. Pair each assist with the goal it set up:
+    # first a goal in the same half within 2 minutes, else the nearest goal by tap order (always a different player)
     gidx = [i for i, e in enumerate(ev) if e['stat'] == 'g']
+    left = []
     for i, e in enumerate(ev):
-        if e['stat'] != 'a' or e.get('min') is None: continue
-        cand = [k for k, gi in enumerate(gidx) if 'ast' not in goals[k] and ev[gi].get('min') is not None
-                and (ev[gi].get('half') or 1) == (e.get('half') or 1) and abs(ev[gi]['min'] - e['min']) <= 2 and ev[gi]['player'] != e['player']]
+        if e['stat'] != 'a': continue
+        cand = [k for k, gi in enumerate(gidx) if 'ast' not in goals[k] and ev[gi]['player'] != e['player'] and e.get('min') is not None
+                and ev[gi].get('min') is not None and (ev[gi].get('half') or 1) == (e.get('half') or 1) and abs(ev[gi]['min'] - e['min']) <= 2]
         if cand: goals[min(cand, key=lambda k: abs(gidx[k] - i))]['ast'] = e['player']
+        else: left.append(i)
+    for i in left:
+        cand = [k for k, gi in enumerate(gidx) if 'ast' not in goals[k] and ev[gi]['player'] != ev[i]['player']]
+        if cand: goals[min(cand, key=lambda k: abs(gidx[k] - i))]['ast'] = ev[i]['player']
     LSm.append({'d': d, 'op': m['opp'], 'v': 'A' if m.get('venue') == 'Away' else 'H', 'r': r, 'p': us, 'o': them, 'goals': goals, 'mgr': m.get('mgr') or '', 'par': m.get('par') or ''})
     LSm[-1]['st'] = st
     LSm[-1]['ag'] = ag
