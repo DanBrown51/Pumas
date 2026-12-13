@@ -16,3 +16,4 @@ Import: save the message to a file, `python3 tools/scorer_import.py msg.txt writ
 Copy these modules into each new result film, refresh `window.RES` in shared.js, and set GT/KF/WIN (scene-score.js) and EV/win (score.js) from the goal minutes.
 - Hat-trick stamp: automatic when a Pumas player scores three.
 - Clean sheet (opposition scored 0): "Clean sheet!" stamp over their 0 at full time (automatic), plus list `keeper` (scene-keeper.js, 3.84s) in scenes.json after the award cards. If Zac already has an award card, skip `keeper` and add " · clean sheet" to his award label.
+- Territory (when the match has `terr` switches): `python3 tools/results-video/build_terr.py trk <match id>` prints `window.TERR`; append it to shared.js and list `territory` (scene-territory.js, 5.76s) after `stats`. score.js times the award cards from T.award1, so it fits with or without it.
