@@ -3,7 +3,7 @@ root=sys.argv[1]
 def load(p):
     j=json.load(open(p)); return j.get('data',j)
 matches=[m for m in (load(p) for p in glob.glob(root+'/matches/*.json')) if not m.get('test')]
-events=[load(p) for p in glob.glob(root+'/events/*.json')]
+events=[e for e in (load(p) for p in glob.glob(root+'/events/*.json')) if e.get('match') in {m['id'] for m in matches}]
 matches.sort(key=lambda m:(m['date'],m.get('createdAt',0)))
 last=matches[-1]
 PL=['Luke','Oscar','Kyan','George','Fletcher','Hudson','Noah','Joshua','Eryk','Zac']

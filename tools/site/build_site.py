@@ -5,7 +5,7 @@ src, fin, fout = sys.argv[1:4]
 SEASON = '2026/27'
 L = lambda p: (lambda j: j.get('data', j))(json.load(open(p)))
 matches = sorted([m for m in (L(p) for p in glob.glob(src + '/matches/*.json')) if not m.get('test')], key=lambda m: (m['date'], m.get('createdAt', 0)))
-events = [L(p) for p in glob.glob(src + '/events/*.json')]
+events = [e for e in (L(p) for p in glob.glob(src + '/events/*.json')) if e.get('match') in {m['id'] for m in matches}]
 PL = ['Eryk', 'Fletcher', 'George', 'Hudson', 'Joshua', 'Kyan', 'Luke', 'Noah', 'Oscar', 'Zac']
 def dlabel(d): x = datetime.date.fromisoformat(d); return '%d %s %d' % (x.day, x.strftime('%b'), x.year)
 live = lambda m: (m.get('clock') or {}).get('phase') not in (None, 'pre', 'ft')
