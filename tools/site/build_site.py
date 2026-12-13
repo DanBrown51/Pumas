@@ -9,6 +9,38 @@ events = [L(p) for p in glob.glob(src + '/events/*.json')]
 PL = ['Eryk', 'Fletcher', 'George', 'Hudson', 'Joshua', 'Kyan', 'Luke', 'Noah', 'Oscar', 'Zac']
 def dlabel(d): x = datetime.date.fromisoformat(d); return '%d %s %d' % (x.day, x.strftime('%b'), x.year)
 live = lambda m: (m.get('clock') or {}).get('phase') not in (None, 'pre', 'ft')
+
+def terr(m, ev):
+    """Territory from the tracker's attack/defence switches: share of time in their half, per half and per 5-minute spell."""
+    c = m.get('clock') or {}; t = sorted(m.get('terr') or [], key=lambda x: x['at'])
+    if not all(c.get(k) for k in ('h1Start', 'h1End', 'h2Start', 'h2End')): return None
+    inside = [x for x in t if c['h1Start'] - 60000 <= x['at'] <= c['h2End']]
+    if len(inside) < 10: return None
+    def segs(a, b):
+        out = []; z = None; pt = a
+        for x in t:
+            if x['at'] <= a: z = x['z']
+        for x in t:
+            if x['at'] <= a: continue
+            if x['at'] >= b: break
+            if z: out.append((round((pt - a) / 60000, 2), round((x['at'] - a) / 60000, 2), z))
+            z = x['z']; pt = x['at']
+        if z: out.append((round((pt - a) / 60000, 2), round((b - a) / 60000, 2), z))
+        return out
+    S1, S2 = segs(c['h1Start'], c['h1End']), segs(c['h2Start'], c['h2End'])
+    L1, L2 = round((c['h1End'] - c['h1Start']) / 60000, 2), round((c['h2End'] - c['h2Start']) / 60000, 2)
+    sh = lambda S, k: sum(e - s for s, e, z in S if z == k)
+    def spells(S, L):
+        r = []
+        for i, a in enumerate([0, 5, 10, 15, 20]):
+            b = L if i == 4 else a + 5
+            r.append(round(100 * sum(max(0, min(e, b) - max(s, a)) for s, e, z in S if z == 'a') / max(0.01, b - a)))
+        return r
+    a1, d1, a2, d2 = sh(S1, 'a'), sh(S1, 'd'), sh(S2, 'a'), sh(S2, 'd')
+    if a1 + d1 + a2 + d2 <= 0: return None
+    return {'pct': round(100 * (a1 + a2) / (a1 + a2 + d1 + d2)), 'h1': round(100 * a1 / max(0.01, a1 + d1)), 'h2': round(100 * a2 / max(0.01, a2 + d2)),
+            'bl': spells(S1, L1) + spells(S2, L2),
+            'wa': sum(1 for e in ev if e['stat'] == 'w' and e.get('zone') == 'a'), 'wd': sum(1 for e in ev if e['stat'] == 'w' and e.get('zone') == 'd')}
 MD, SD, AD, LSm = [], {}, [], []
 tot = {p: dict(apps=0, g=0, a=0, w=0, s=0, mgr=0, par=0) for p in PL}
 for m in matches:
@@ -60,6 +92,8 @@ for m in matches:
     # timed taps for the momentum chart and involvement strip: [player index, stat, half, minute, added]
     LSm[-1]['tl'] = [[PL.index(e['player']), e['stat'], e.get('half') or 1, e['min'], e.get('add') or 0] for e in ev if e.get('min') is not None and e['player'] in PL]
     LSm[-1]['agt'] = [[a.get('half') or 1, a['min'], a.get('add') or 0] for a in am if isinstance(a, dict)]
+    tz = terr(m, ev)
+    if tz: LSm[-1]['terr'] = tz
 first_tracked = next((dlabel(m['date']) for m in matches if any(e['match'] == m['id'] and e['stat'] in 'aws' for e in events)), None)
 LS = {'season': SEASON, 'updated': datetime.date.today().isoformat(), 'tracked': first_tracked, 'matches': LSm, 'players': tot}
 
