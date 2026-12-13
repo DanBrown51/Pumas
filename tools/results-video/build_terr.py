@@ -1,5 +1,5 @@
 """Territory data for the results video: window.TERR from a match's terr switches.
-usage: python3 build_terr.py <trackerdir> <match id>  -> prints window.TERR = {...}; (append to shared.js and list the territory scene, 5.76s, after stats)"""
+usage: python3 build_terr.py <trackerdir> <match id>  -> prints window.TERR = {...}; (append to shared.js and list the territory scene, 5.76s, after score and before stats)"""
 import json, glob, sys
 root, mid = sys.argv[1:3]
 m = json.load(open(root + '/matches/' + mid + '.json'))

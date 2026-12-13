@@ -11,7 +11,7 @@ kit.score(function (S, T) {
   S.drums({ hat: 'xoxoxoxoxoxoxoxo' }, { from: 8, step: 0.25, repeat: 2, vel: 34 });
   const sc = T.score;
   S.fx('thud', sc + 0.3, { vel: 70 });
-  const EV = [[0.9, 1]]; // [time, pumas goal?] paced by match minute (set per film) // [time, pumas goal?] paced by match minute
+  const EV = [[1.14, 0], [1.49, 0], [1.844, 0], [2.194, 1], [2.544, 1], [2.894, 0], [3.244, 1]]; // [time, pumas goal?] paced by match minute
   let k = 0;
   EV.forEach(([d, us]) => {
     if (!us) { S.fx('thud', sc + d, { vel: 70 }); S.drum('tom', { t: sc + d, vel: 64 }); return; }
@@ -40,19 +40,20 @@ kit.score(function (S, T) {
   }
   // match stats frame
   S.fx('whoosh', T.stats + 0.05, { dur: 0.6, vel: 44 });
+  if (T.territory != null && T.territory < T.stats) S.drums({ kick: 'x.x.x.x.', hat: '.x.x.x.x' }, { from: Math.round(S.toBeat(T.stats)), repeat: 1, vel: 64 });
   [0.4, 0.9, 1.4, 1.9].forEach((d, i) => { S.drum('tom', { t: T.stats + d, vel: 70 + i * 6 }); S.fx('pop', T.stats + d + 0.05, { vel: 50, pitch: 1 + i * 0.08 }); });
-  S.drums({ snare: 'xxxxxxxx' }, { from: 21, step: 0.125, repeat: 1, vel: 66 });
+  S.drums({ snare: 'xxxxxxxx' }, { from: Math.round(S.toBeat(T.award1)) - 1, step: 0.125, repeat: 1, vel: 66 });
 
-  // territory (12 beats from beat 22): the pitch fills, the split lands, the flow ribbon draws
+  // territory (12 beats, after the score): the pitch fills, the split lands, the flow ribbon draws
   if (T.territory != null) {
-    const tz = T.territory;
-    S.drums({ kick: 'x...x...', hat: '.x.x.x.x' }, { from: 22, repeat: 1, vel: 62 });
-    S.drums({ kick: 'x.x.x.x.', clap: '..x...x.', hat: 'xoxoxoxo' }, { from: 30, repeat: 1, vel: 70 });
+    const tz = T.territory, zb = Math.round(S.toBeat(tz));
+    S.drums({ kick: 'x...x...', hat: '.x.x.x.x' }, { from: zb, repeat: 1, vel: 62 });
+    S.drums({ kick: 'x.x.x.x.', clap: '..x...x.', hat: 'xoxoxoxo' }, { from: zb + 8, repeat: 1, vel: 70 });
     S.fx('whoosh', tz + 0.5, { dur: 1.0, vel: 46 });
     S.fx('thud', tz + 1.55, { vel: 74 }); S.fx('pop', tz + 1.6, { vel: 60, pitch: 1.1 });
     S.fx('whoosh', tz + 2.3, { dur: 1.6, vel: 30, pitch: 1.2 });
     [3.9, 4.3].forEach((d, i) => S.fx('pop', tz + d, { vel: 50, pitch: 1 + i * 0.1 }));
-    S.drums({ snare: 'xxxxxxxx' }, { from: 33, step: 0.125, repeat: 1, vel: 66 });
+    S.drums({ snare: 'xxxxxxxx' }, { from: zb + 11, step: 0.125, repeat: 1, vel: 66 });
   }
   // award cards, then Zac's clean-sheet card if there is one (8 beats each from beat 22)
   const B = Math.round(S.toBeat(T.award1)), N = Object.keys(T).filter((k) => /^(award|keeper)/.test(k)).length;
