@@ -11,7 +11,7 @@ z=lambda:{'g':0,'a':0,'w':0,'s':0}
 season={p:z() for p in PL}; game={p:z() for p in PL}
 played={p:set() for p in PL}
 for e in events:
-    if e['player'] not in season: continue
+    if e['player'] not in season or e['stat'] not in 'gaws': continue
     season[e['player']][e['stat']]+=1; played[e['player']].add(e['match'])
     if e['match']==last['id']: game[e['player']][e['stat']]+=1
 awards={'mgr':last.get('mgr') or '', 'par':last.get('par') or ''}

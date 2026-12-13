@@ -654,6 +654,29 @@ function mcharts(m){
     (TZ?'<div class="eyb">Territory</div><div class="ov-sec tz"><div class="tz-bar"><div style="width:'+TZ.pct+'%"><b>'+TZ.pct+'%</b> theirs</div><div><b>'+(100-TZ.pct)+'%</b> ours</div></div><div class="ov-g" style="margin-top:12px"><div><b>'+TZ.h1+'%</b><span>1st half</span></div><div><b>'+TZ.h2+'%</b><span>2nd half</span></div><div><b>'+TZ.wa+'</b><span>B.wins in their half</span></div></div><div class="ply-note" style="margin:10px 0 0">Share of playing time the ball was in '+esc(m.op.split(" ")[0])+'\u2019s half</div></div>':'')+
     (tl.length<5?'':'<div class="eyb">Player involvement</div><div class="ply-note" style="margin:-6px 0 8px">Every tap at the minute it happened &middot; total on the right</div><div class="ov-sec">'+st+'<div class="mlg">'+lg+'</div></div>');
 }
+function pitchSvg(pts,label){
+  var W=370,H=270,c='stroke="rgba(245,245,245,.35)" stroke-width="2" fill="none"';
+  var bx=function(w,d){return '<rect x="'+(W/2-w*10)+'" y="0" width="'+(w*20)+'" height="'+(d*10)+'" '+c+'/>';};
+  var s='<svg viewBox="0 -8 370 278" width="100%" style="max-width:420px;display:block;margin:0 auto;border-radius:12px" role="img" aria-label="'+label+'"><rect x="0" y="0" width="370" height="270" fill="#151515"/><rect x="1" y="1" width="368" height="268" '+c+'/>'+bx(8.5,9)+bx(5,4.5)+
+    '<rect x="'+(W/2-27.5)+'" y="-8" width="55" height="9" fill="rgba(245,245,245,.8)"/><path d="M '+(W/2-60)+' '+H+' A 60 60 0 0 1 '+(W/2+60)+' '+H+'" '+c+'/>';
+  pts.forEach(function(p){var x=(p[0]*W).toFixed(1),y=(p[1]*H).toFixed(1),t=p[2];
+    s+=t==="g"?'<circle cx="'+x+'" cy="'+y+'" r="10" fill="#F47B20"/>':t==="off"?'<circle cx="'+x+'" cy="'+y+'" r="7" fill="none" stroke="#F5F5F5" stroke-width="2.5"/>':t==="sv"?'<circle cx="'+x+'" cy="'+y+'" r="8" fill="#F47B20" fill-opacity=".85"/>':'<circle cx="'+x+'" cy="'+y+'" r="7" fill="#F5F5F5"/>';});
+  return s+'</svg>';
+}
+function shotmaps(m){
+  var h='',S=m.shots;
+  if(S){
+    h+='<div class="eyb">Shots</div><div class="ov-sec">';
+    if(S.pts.length)h+=pitchSvg(S.pts,'Where our shots were taken from')+'<div class="mlg"><span><i style="background:#F47B20"></i>Goal</span><span><i style="background:#F5F5F5"></i>On target</span><span><i style="border:2px solid #F5F5F5;box-sizing:border-box"></i>Off target</span></div>';
+    h+='<div class="ov-g" style="margin-top:12px"><div><b>'+S.n+'</b><span>Shots</span></div><div><b>'+S.ot+'</b><span>On target</span></div><div><b>'+(S.xg?S.xg.toFixed(2):'&ndash;')+'</b><span>xG</span></div></div>';
+    h+='<div class="ply-note" style="margin:10px 0 0">'+esc(m.op.split(" ")[0])+'\u2019s goal is at the top. xG is how many goals those chances would usually bring.</div></div>';
+  }
+  if(m.sv&&m.sv.length){
+    h+='<div class="eyb">Saves</div><div class="ov-sec">'+pitchSvg(m.sv.map(function(p){return [p[0],p[1],"sv"];}),'Where the shots we saved came from')+
+      '<div class="ply-note" style="margin:10px 0 0">Where the '+m.sv.length+(m.sv.length===1?' shot':' shots')+' we saved came from. Our goal is at the top.</div></div>';
+  }
+  return h;
+}
 function matchDetail(i){
   var m=LS.matches[i],home=m.v==="H",h='';
   h+='<div class="lr '+m.r+'" style="margin-top:8px">';
@@ -686,6 +709,7 @@ function matchDetail(i){
   }
   var st=m.st||{};
   h+=mcharts(m);
+  h+=shotmaps(m);
   h+='<div class="eyb">Match stats</div>';
   if(m.tr){
     var mx=[0,0,0,0];Object.keys(st).forEach(function(p){st[p].forEach(function(v,k){mx[k]=Math.max(mx[k],v);});});
@@ -801,6 +825,7 @@ function renderSeason(){
   h+=tallyBlock("Manager’s player","mgr")+tallyBlock("Parents’ player","par");
   names=Object.keys(P);
   var C=[["name","Player"],["apps","Apps"],["g","Gls"],["a","Ast"],["w","Wins"],["s","Svs"],["mgr","Mgr"],["par","Par"]];
+  if(Object.keys(P).some(function(p){return P[p].sh;}))C.splice(3,0,["sh","Sht"]);
   var rows=names.map(function(p){var o={name:p};C.slice(1).forEach(function(c){o[c[0]]=P[p][c[0]]||0;});return o;});
   rows.sort(function(x,y){return lsSort.k==="name"?lsSort.dir*x.name.localeCompare(y.name):(lsSort.dir*(x[lsSort.k]-y[lsSort.k])||x.name.localeCompare(y.name));});
   var mx={};C.slice(1).forEach(function(c){mx[c[0]]=0;rows.forEach(function(r){mx[c[0]]=Math.max(mx[c[0]],r[c[0]]);});});

@@ -17,3 +17,9 @@ Copy these modules into each new result film, refresh `window.RES` in shared.js,
 - Hat-trick stamp: automatic when a Pumas player scores three.
 - Clean sheet (opposition scored 0): "Clean sheet!" stamp over their 0 at full time (automatic), plus list `keeper` (scene-keeper.js, 3.84s) in scenes.json after the award cards. If Zac already has an award card, skip `keeper` and add " · clean sheet" to his award label.
 - Territory (when the match has `terr` switches): `python3 tools/results-video/build_terr.py trk <match id>` prints `window.TERR`; append it to shared.js and list `territory` (scene-territory.js, 5.76s) straight after `score`, before `stats`. score.js times the award cards from T.award1, so it fits with or without it.
+
+## Shots and shot spots (from 13 Dec 2026)
+- Tracker events can now have stat `son` (shot on target) and `soff` (shot off target); goals stay `g`. Shots = g + son + soff; on target = g + son.
+- Goals, shots and saves can carry a spot: `x` (0–1 across), `y` (0–1 from the goal line being attacked/defended), `szone`, `xg`.
+- build_site.py adds `sh`/`ot` to player totals (Sht column shows once any shot is logged) and, per match, `shots` {n, ot, xg, pts} and `sv` (save spots) for the Shots / Saves maps in the match pop-out.
+- The involvement strip (`tl`) and the video data only use g/a/w/s.

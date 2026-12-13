@@ -42,7 +42,7 @@ def terr(m, ev):
             'bl': spells(S1, L1) + spells(S2, L2),
             'wa': sum(1 for e in ev if e['stat'] == 'w' and e.get('zone') == 'a'), 'wd': sum(1 for e in ev if e['stat'] == 'w' and e.get('zone') == 'd')}
 MD, SD, AD, LSm = [], {}, [], []
-tot = {p: dict(apps=0, g=0, a=0, w=0, s=0, mgr=0, par=0) for p in PL}
+tot = {p: dict(apps=0, g=0, a=0, w=0, s=0, mgr=0, par=0, sh=0, ot=0) for p in PL}
 for m in matches:
     if live(m): continue
     ev = sorted([e for e in events if e['match'] == m['id']], key=lambda e: e['at'])
@@ -58,6 +58,8 @@ for m in matches:
         if p not in miss: tot[p]['apps'] += 1
     for e in ev:
         if e['player'] in tot and e['stat'] in 'gaws': tot[e['player']][e['stat']] += 1
+        if e['player'] in tot and e['stat'] in ('g', 'son', 'soff'): tot[e['player']]['sh'] += 1
+        if e['player'] in tot and e['stat'] in ('g', 'son'): tot[e['player']]['ot'] += 1
     for k in ('mgr', 'par'):
         if m.get(k) in tot: tot[m[k]][k] += 1
     st = {}
@@ -90,8 +92,15 @@ for m in matches:
     LSm[-1]['miss'] = sorted(miss)
     LSm[-1]['tr'] = any(e['stat'] in 'aws' for e in ev)
     # timed taps for the momentum chart and involvement strip: [player index, stat, half, minute, added]
-    LSm[-1]['tl'] = [[PL.index(e['player']), e['stat'], e.get('half') or 1, e['min'], e.get('add') or 0] for e in ev if e.get('min') is not None and e['player'] in PL]
+    LSm[-1]['tl'] = [[PL.index(e['player']), e['stat'], e.get('half') or 1, e['min'], e.get('add') or 0] for e in ev if e.get('min') is not None and e['player'] in PL and e['stat'] in ('g', 'a', 'w', 's')]
     LSm[-1]['agt'] = [[a.get('half') or 1, a['min'], a.get('add') or 0] for a in am if isinstance(a, dict)]
+    # shot map: goals + shots on/off target (with spots where marked), and where saved shots came from
+    shots = [e for e in ev if e['stat'] in ('g', 'son', 'soff')]
+    if any(e['stat'] != 'g' or e.get('x') is not None for e in shots):
+        LSm[-1]['shots'] = {'n': len(shots), 'ot': sum(1 for e in shots if e['stat'] != 'soff'), 'xg': round(sum(e.get('xg') or 0 for e in shots), 2),
+                            'pts': [[e['x'], e['y'], {'g': 'g', 'son': 'on', 'soff': 'off'}[e['stat']]] for e in shots if e.get('x') is not None]}
+    sv = [[e['x'], e['y']] for e in ev if e['stat'] == 's' and e.get('x') is not None]
+    if sv: LSm[-1]['sv'] = sv
     tz = terr(m, ev)
     if tz: LSm[-1]['terr'] = tz
 first_tracked = next((dlabel(m['date']) for m in matches if any(e['match'] == m['id'] and e['stat'] in 'aws' for e in events)), None)
