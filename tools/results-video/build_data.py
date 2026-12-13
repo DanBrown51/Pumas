@@ -2,7 +2,7 @@ import json,glob,datetime,sys
 root=sys.argv[1]
 def load(p):
     j=json.load(open(p)); return j.get('data',j)
-matches=[load(p) for p in glob.glob(root+'/matches/*.json')]
+matches=[m for m in (load(p) for p in glob.glob(root+'/matches/*.json')) if not m.get('test')]
 events=[load(p) for p in glob.glob(root+'/events/*.json')]
 matches.sort(key=lambda m:(m['date'],m.get('createdAt',0)))
 last=matches[-1]
