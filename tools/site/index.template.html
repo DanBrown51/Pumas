@@ -660,7 +660,7 @@ function pitchSvg(pts,label){
   var s='<svg viewBox="0 -8 370 278" width="100%" style="max-width:420px;display:block;margin:0 auto;border-radius:12px" role="img" aria-label="'+label+'"><rect x="0" y="0" width="370" height="270" fill="#151515"/><rect x="1" y="1" width="368" height="268" '+c+'/>'+bx(8.5,9)+bx(5,4.5)+
     '<rect x="'+(W/2-27.5)+'" y="-8" width="55" height="9" fill="rgba(245,245,245,.8)"/><path d="M '+(W/2-60)+' '+H+' A 60 60 0 0 1 '+(W/2+60)+' '+H+'" '+c+'/>';
   pts.forEach(function(p){var x=(p[0]*W).toFixed(1),y=(p[1]*H).toFixed(1),t=p[2];
-    s+=t==="g"?'<circle cx="'+x+'" cy="'+y+'" r="10" fill="#F47B20"/>':t==="off"?'<circle cx="'+x+'" cy="'+y+'" r="7" fill="none" stroke="#F5F5F5" stroke-width="2.5"/>':t==="sv"?'<circle cx="'+x+'" cy="'+y+'" r="8" fill="#F47B20" fill-opacity=".85"/>':'<circle cx="'+x+'" cy="'+y+'" r="7" fill="#F5F5F5"/>';});
+    s+=t==="g"?'<circle cx="'+x+'" cy="'+y+'" r="10" fill="#F47B20"/>':t==="off"?'<circle cx="'+x+'" cy="'+y+'" r="7" fill="none" stroke="#F5F5F5" stroke-width="2.5"/>':t==="sv"?'<circle cx="'+x+'" cy="'+y+'" r="8" fill="#F47B20" fill-opacity=".85"/>':t==="og"?'<rect x="'+(x-8)+'" y="'+(y-8)+'" width="16" height="16" rx="2" fill="#F5F5F5"/>':'<circle cx="'+x+'" cy="'+y+'" r="7" fill="#F5F5F5"/>';});
   return s+'</svg>';
 }
 function shotmaps(m){
@@ -671,9 +671,13 @@ function shotmaps(m){
     h+='<div class="ov-g" style="margin-top:12px"><div><b>'+S.n+'</b><span>Shots</span></div><div><b>'+S.ot+'</b><span>On target</span></div><div><b>'+(S.xg?S.xg.toFixed(2):'&ndash;')+'</b><span>xG</span></div></div>';
     h+='<div class="ply-note" style="margin:10px 0 0">'+esc(m.op.split(" ")[0])+'\u2019s goal is at the top. xG is how many goals those chances would usually bring.</div></div>';
   }
-  if(m.sv&&m.sv.length){
-    h+='<div class="eyb">Saves</div><div class="ov-sec">'+pitchSvg(m.sv.map(function(p){return [p[0],p[1],"sv"];}),'Where the shots we saved came from')+
-      '<div class="ply-note" style="margin:10px 0 0">Where the '+m.sv.length+(m.sv.length===1?' shot':' shots')+' we saved came from. Our goal is at the top.</div></div>';
+  var SV=m.sv||[],AX=m.axy||[];
+  if(SV.length||AX.length){
+    var pts=SV.map(function(p){return [p[0],p[1],"sv"];}).concat(AX.map(function(p){return [p[0],p[1],"og"];}));
+    var note=[SV.length?SV.length+(SV.length===1?' save':' saves'):'',AX.length?AX.length+(AX.length===1?' goal':' goals')+' conceded':''].filter(Boolean).join(' and ');
+    h+='<div class="eyb">Saves</div><div class="ov-sec">'+pitchSvg(pts,'Where the shots we faced came from')+
+      '<div class="mlg">'+(SV.length?'<span><i style="background:#F47B20"></i>Save</span>':'')+(AX.length?'<span><i style="background:#F5F5F5;border-radius:2px"></i>'+esc(m.op.split(" ")[0])+' goal</span>':'')+'</div>'+
+      '<div class="ply-note" style="margin:10px 0 0">Where the '+note+' came from. Our goal is at the top.</div></div>';
   }
   return h;
 }

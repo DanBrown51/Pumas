@@ -101,6 +101,8 @@ for m in matches:
                             'pts': [[e['x'], e['y'], {'g': 'g', 'son': 'on', 'soff': 'off'}[e['stat']]] for e in shots if e.get('x') is not None]}
     sv = [[e['x'], e['y']] for e in ev if e['stat'] == 's' and e.get('x') is not None]
     if sv: LSm[-1]['sv'] = sv
+    axy = [[a['x'], a['y']] for a in (m.get('againstXY') or [])[:them] if isinstance(a, dict) and a.get('x') is not None]
+    if axy: LSm[-1]['axy'] = axy
     tz = terr(m, ev)
     if tz: LSm[-1]['terr'] = tz
 first_tracked = next((dlabel(m['date']) for m in matches if any(e['match'] == m['id'] and e['stat'] in 'aws' for e in events)), None)
