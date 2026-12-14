@@ -204,6 +204,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1d1d1d 0%,var(--bk) 60%) fix
 .ls-f.D{background:#3a3a3a;color:#F5F5F5}
 .ls-f.L{background:#F5F5F5;color:var(--bk)}
 .ls-form .ls-f:last-child{outline:3px solid #F5F5F5;outline-offset:3px;}
+.ls-form.many{display:grid;grid-template-columns:repeat(var(--n),minmax(0,36px));justify-content:center;gap:4px;margin-bottom:10px}.ls-form.many .ls-f{width:100%;height:auto;aspect-ratio:1;font-size:clamp(14px,4.4vw,20px);border-radius:7px}.ls-form.many .ls-f:last-child{outline-width:2px;outline-offset:2px}
 .ls-note{text-align:center}
 .ls-t th{font-family:var(--disp);font-weight:600;font-size:12px;letter-spacing:.1em}
 .ls-t td{font-family:var(--disp);font-weight:600;font-size:17px}
@@ -797,8 +798,8 @@ function renderSeason(){
     if(aw.length)h+='<div class="aw">'+aw.join(" &nbsp;&middot;&nbsp; ")+'</div>';
     h+='<div class="tap">Tap for match stats &rsaquo;</div></div>';
   }
-  var FM=M.slice(-8);
-  h+='<div class="eyb">Form guide</div><div class="ls-form">'+FM.map(function(m,i){return '<div class="ls-f '+m.r+' pop" style="--rd:'+(0.1*i).toFixed(1)+'s" title="'+esc(m.op)+'">'+m.r+'</div>';}).join("")+'</div><div class="ls-note">Newest on the right</div>';
+  var FM=M;
+  h+='<div class="eyb">Form guide</div><div class="ls-form'+(FM.length>8?' many':'')+'" style="--n:'+Math.min(FM.length,16)+'">'+FM.map(function(m,i){return '<div class="ls-f '+m.r+' pop" style="--rd:'+(0.1*i).toFixed(1)+'s" title="'+esc(m.op)+'">'+m.r+'</div>';}).join("")+'</div><div class="ls-note">All '+FM.length+' games this season &middot; newest on the right</div>';
   var names=Object.keys(P).filter(function(p){return SHIRTS[p];});
   var lead=function(k){var mx=0;names.forEach(function(p){mx=Math.max(mx,P[p][k]||0);});return mx?[names.filter(function(p){return P[p][k]===mx;}).sort(),mx]:null;};
   var L=[["Top scorer","g","GLS"],["Assists","a","AST"],["Ball wins","w","B.WINS"],["Saves","s","SAVES"]].map(function(x){return [x[0],lead(x[1]),x[2],x[1]];}).filter(function(x){return x[1];});
