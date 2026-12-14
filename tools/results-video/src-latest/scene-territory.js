@@ -22,17 +22,17 @@ kit.scene('territory', {
       '<p style="position:absolute;left:0;top:6px;margin:0;' + D + 'font-weight:700;font-size:36px;text-transform:uppercase;letter-spacing:.06em">' + label + '</p>' +
       '<div style="position:absolute;left:230px;top:14px;width:470px;height:30px;border-radius:15px;background:color-mix(in srgb, var(--second) 18%, var(--ground));overflow:hidden"><div class="terr-' + cls + 'f" style="width:100%;height:100%;background:var(--main);border-radius:15px;transform-origin:0 50%;transform:scaleX(0)"></div></div>' +
       '<p style="position:absolute;right:0;top:0;margin:0;' + D + 'font-weight:800;font-size:46px;color:var(--main)">' + pct + '%</p></div>';
-    // momentum-style columns: each 5-minute spell, orange = share of time in their half
+    // momentum-style columns: each 3-minute spell (the last of each half runs on through added time), orange = share of time in their half
     const RX = 120, RW = 840, GAP = 30, RY = 1600, RH = 230;
-    const spells = (S, L) => [0, 5, 10, 15, 20].map((a, i) => { const b = i === 4 ? L : a + 5; let at = 0; S.forEach(([s, e, z]) => { if (z === 'a') at += Math.max(0, Math.min(e, b) - Math.max(s, a)); }); return Math.round(100 * at / Math.max(0.01, b - a)); });
+    const spells = (S, L) => [0, 3, 6, 9, 12, 15, 18, 21, 24].map((a, i) => { const b = i === 8 ? L : a + 3; let at = 0; S.forEach(([s, e, z]) => { if (z === 'a') at += Math.max(0, Math.min(e, b) - Math.max(s, a)); }); return Math.round(100 * at / Math.max(0.01, b - a)); });
     const BL = spells(TR.s1, TR.len1).concat(spells(TR.s2, TR.len2));
-    const cw = (RW - GAP) / 10, w1 = cw * 5;
+    const NB = BL.length / 2, cw = (RW - GAP) / BL.length, w1 = cw * NB;
     let rib = '<svg class="terr-rib" style="position:absolute;left:' + RX + 'px;top:' + (RY - RH - 50) + 'px;width:' + RW + 'px;height:' + (RH + 50) + 'px;opacity:0;overflow:visible" viewBox="0 0 ' + RW + ' ' + (RH + 50) + '">';
     BL.forEach((v, i) => {
-      const x = i * cw + (i >= 5 ? GAP : 0) + 8, w = cw - 16, ha = RH * v / 100;
-      rib += '<rect x="' + x.toFixed(1) + '" y="50" width="' + w.toFixed(1) + '" height="' + RH + '" rx="8" style="fill:color-mix(in srgb, var(--second) 22%, var(--ground))"/>' +
-        '<rect class="terr-col" x="' + x.toFixed(1) + '" y="' + (50 + RH - ha).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + ha.toFixed(1) + '" rx="8" style="fill:var(--main)"/>' +
-        '<text x="' + (x + w / 2).toFixed(1) + '" y="38" text-anchor="middle" style="' + D + 'font-weight:800;font-size:30px;fill:' + (v >= 50 ? 'var(--main)' : 'color-mix(in srgb, var(--second) 70%, var(--ground))') + '">' + v + '</text>';
+      const x = i * cw + (i >= NB ? GAP : 0) + 4, w = cw - 8, ha = RH * v / 100;
+      rib += '<rect x="' + x.toFixed(1) + '" y="50" width="' + w.toFixed(1) + '" height="' + RH + '" rx="5" style="fill:color-mix(in srgb, var(--second) 22%, var(--ground))"/>' +
+        '<rect class="terr-col" x="' + x.toFixed(1) + '" y="' + (50 + RH - ha).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + ha.toFixed(1) + '" rx="5" style="fill:var(--main)"/>' +
+        '<text x="' + (x + w / 2).toFixed(1) + '" y="38" text-anchor="middle" style="' + D + 'font-weight:800;font-size:' + (v >= 100 ? 19 : 23) + 'px;fill:' + (v >= 50 ? 'var(--main)' : 'color-mix(in srgb, var(--second) 70%, var(--ground))') + '">' + v + '</text>';
     });
     rib += '<line x1="0" y1="' + (50 + RH / 2) + '" x2="' + RW + '" y2="' + (50 + RH / 2) + '" style="stroke:var(--second);stroke-opacity:.5;stroke-width:3;stroke-dasharray:10 10"/></svg>';
     const tick = (x, l) => '<p style="position:absolute;margin:0;left:' + (RX + x - 60) + 'px;top:' + (RY + 14) + 'px;width:120px;text-align:center;' + D + 'font-weight:600;font-size:28px;letter-spacing:.14em;color:color-mix(in srgb, var(--second) 55%, var(--ground))">' + l + '</p>';
@@ -41,7 +41,7 @@ kit.scene('territory', {
       '<div class="terr-pitch" style="position:absolute;inset:0;opacity:0">' + pitch + '</div>' +
       big('d', PX, 'var(--second)', 'Our half') + big('a', PX + PW / 2, 'var(--ground)', opp + '’s half') +
       bar('b1', 1080, '1st half', TR.h1) + bar('b2', 1170, '2nd half', TR.h2) +
-      '<div class="words center terr-rl" style="top:1270px;opacity:0"><p class="eyebrow" style="font-size:28px">% in their half, every 5 minutes</p></div>' +
+      '<div class="words center terr-rl" style="top:1270px;opacity:0"><p class="eyebrow" style="font-size:28px">% in their half, every 3 minutes</p></div>' +
       '<div class="terr-ribw" style="position:absolute;inset:0;clip-path:inset(0 100% 0 0)">' + rib +
         tick(0, 'KO') + tick(w1 + GAP / 2, 'HT') + tick(RW, 'FT') + '</div>' +
       '<div class="words center terr-bw" style="top:1720px;opacity:0"><p class="sub" style="font-size:40px">Ball wins: <b style="color:var(--main)">' + TR.wa + '</b> in their half · <b style="color:var(--second)">' + TR.wd + '</b> in ours</p></div>' +
@@ -74,7 +74,7 @@ kit.scene('territory', {
     this.rl.opacity = eo(seg(t, 2.3, 2.6));
     this.rib.opacity = eo(seg(t, 2.3, 2.5));
     this.ribw.clipPath = 'none';
-    this.cols.forEach((c, i) => { const k = eob(seg(t, 2.4 + i * 0.12, 2.8 + i * 0.12), 1.4); c.style.transformBox = 'fill-box'; c.style.transformOrigin = '50% 100%'; c.style.transform = 'scaleY(' + k + ')'; });
+    this.cols.forEach((c, i) => { const k = eob(seg(t, 2.4 + i * 0.07, 2.8 + i * 0.07), 1.4); c.style.transformBox = 'fill-box'; c.style.transformOrigin = '50% 100%'; c.style.transform = 'scaleY(' + k + ')'; });
     const w = eo(seg(t, 3.9, 4.3));
     this.bw.opacity = w; this.bw.transform = 'translateY(' + lerp(20, 0, w) + 'px)';
   },

@@ -11,7 +11,7 @@ def dlabel(d): x = datetime.date.fromisoformat(d); return '%d %s %d' % (x.day, x
 live = lambda m: (m.get('clock') or {}).get('phase') not in (None, 'pre', 'ft')
 
 def terr(m, ev):
-    """Territory from the tracker's attack/defence switches: share of time in their half, per half and per 5-minute spell."""
+    """Territory from the tracker's attack/defence switches: share of time in their half, per half and per 3-minute spell."""
     c = m.get('clock') or {}; t = sorted(m.get('terr') or [], key=lambda x: x['at'])
     if not all(c.get(k) for k in ('h1Start', 'h1End', 'h2Start', 'h2End')): return None
     inside = [x for x in t if c['h1Start'] - 60000 <= x['at'] <= c['h2End']]
@@ -32,8 +32,8 @@ def terr(m, ev):
     sh = lambda S, k: sum(e - s for s, e, z in S if z == k)
     def spells(S, L):
         r = []
-        for i, a in enumerate([0, 5, 10, 15, 20]):
-            b = L if i == 4 else a + 5
+        for i, a in enumerate(range(0, 25, 3)):  # 3-minute spells; the last (24') runs to the end of the half, added time included
+            b = L if i == 8 else a + 3
             r.append(round(100 * sum(max(0, min(e, b) - max(s, a)) for s, e, z in S if z == 'a') / max(0.01, b - a)))
         return r
     a1, d1, a2, d2 = sh(S1, 'a'), sh(S1, 'd'), sh(S2, 'a'), sh(S2, 'd')

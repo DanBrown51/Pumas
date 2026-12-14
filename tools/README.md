@@ -24,3 +24,4 @@ Copy these modules into each new result film, refresh `window.RES` in shared.js,
 - build_site.py adds `sh`/`ot` to player totals (Sht column shows once any shot is logged) and, per match, `shots` {n, ot, xg, pts} and `sv` (save spots) for the Shots / Saves maps in the match pop-out.
 - The involvement strip (`tl`) and the video data only use g/a/w/s.
 - Shots & saves video scene: `python3 tools/results-video/build_shots.py <trackerdir> <match id>` prints window.SHOTS (append to shared.js); list `shots` (5.76s) after score/territory and before stats. Only when the game has shot/save spots.
+- Momentum (site, ball wins or territory) and the video territory columns use 3-minute spells: 9 per half, the last (24') running on through added time.
