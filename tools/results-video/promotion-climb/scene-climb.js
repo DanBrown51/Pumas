@@ -1,21 +1,24 @@
 const { seg, lerp, eo, ei, eio, eob, clamp01, rng } = kit;
 const C = window.CLIMB, B = 0.5, R = 54;                 // B: seconds per beat at 120 bpm
 const top = (i) => -430 * i, side = (i) => i % 2, SX = (i) => (side(i) ? 420 : 60), BX = (i) => (side(i) ? 780 : 300);
-const BASE = 900, SUMMIT = -7600, W0 = SUMMIT - 1560;      // W0: world y that is the top of the frame at the summit
-const LAND = [4, 6, 8, 10, 12, 14, 16, 22, 26, 28, 30, 32].map((b) => b * B), HIT = 40 * B;
-const UP = LAND.map((t, i) => (i === 0 ? 1.45 : i === 1 ? 1.75 : i === 7 ? 10.1 : i === 8 ? 10.9 : LAND[i - 1] - 0.75));
+const BASE = 900, SUMMIT = -8500, W0 = SUMMIT - 1560;      // W0: world y that is the top of the frame at the summit
+const LAND = [4, 6, 8, 10, 12, 16, 20, 26, 30, 32, 36, 38].map((b) => b * B), HIT = 48 * B;
+const LIT = LAND.map((t, i) => (i === 5 || i === 9 ? t + 1 : t));   // the two comebacks: behind first, then won
+// [ledge, from, to, big line, small line]
+const NOTES = [[4, 6.1, 7.6, '6 goals', '6 different scorers'], [5, 8.05, 8.95, '2–0 down', 'after 8 minutes'], [5, 9.05, 10.1, 'Four goals', 'in reply'], [9, 16.05, 16.95, '1–0 down', 'at half-time'], [9, 17.05, 18.3, 'Won it', 'in the 50th minute']];
+const UP = LAND.map((t, i) => (i === 0 ? 1.45 : i === 1 ? 1.75 : i === 7 ? 12.1 : i === 8 ? 12.9 : LAND[i - 1] - 0.75));
 const mix = (a, b, p) => 'color-mix(in srgb, var(--' + a + ') ' + p + '%, var(--' + b + '))';
 const D = 'font-family:var(--display, var(--sans, system-ui, sans-serif));font-weight:800;text-transform:uppercase;line-height:.92;';
 
 // the ball's whole journey: [beat, beat, x, y, x, y, extra height, how late it drifts across]
 const at = (i) => [BX(i), top(i) - R];
 const HOPS = [[-1, 1, 330, BASE - 800, 420, BASE - R, 0, 1], [1, 2, 420, BASE - R, 520, BASE - R, 190, 1], [2, 4, 520, BASE - R, ...at(0), 330, 1]];
-for (let i = 1; i <= 6; i++) HOPS.push([2 + i * 2, 4 + i * 2, ...at(i - 1), ...at(i), 285, 2]);
-HOPS.push([16, 17, ...at(6), ...at(6), 120, 1], [17, 17.7, ...at(6), ...at(6), 45, 1], [17.7, 20, ...at(6), ...at(6), 0, 1],
-  [20, 22, ...at(6), ...at(7), 285, 2], [22, 23.1, ...at(7), 392, top(7) + 34, 0, 1.8], [23.1, 24, 392, top(7) + 34, ...at(6), 40, 1],
-  [24, 26, ...at(6), ...at(8), 330, 1], [26, 28, ...at(8), ...at(9), 285, 2], [28, 30, ...at(9), ...at(10), 285, 2], [30, 32, ...at(10), ...at(11), 285, 2],
-  [32, 33.1, ...at(11), 392, top(11) + 34, 0, 1.8], [33.1, 34, 392, top(11) + 34, ...at(10), 40, 1],
-  [34, 40, ...at(10), 540, SUMMIT - R, 800, 1], [40, 41, 540, SUMMIT - R, 540, SUMMIT - R, 170, 1], [41, 41.7, 540, SUMMIT - R, 540, SUMMIT - R, 60, 1]);
+const hop = (b, i) => HOPS.push([b - 2, b, ...at(i - 1), ...at(i), 285, 2]), rest = (b, i, h) => HOPS.push([b, b + 1, ...at(i), ...at(i), h, 1], [b + 1, b + 2, ...at(i), ...at(i), h * 0.45, 1]);
+const slip = (b, i) => HOPS.push([b, b + 1.1, ...at(i), 392, top(i) + 34, 0, 1.8], [b + 1.1, b + 2, 392, top(i) + 34, ...at(i - 1), 40, 1]);
+hop(6, 1); hop(8, 2); hop(10, 3); hop(12, 4); rest(12, 4, 95); hop(16, 5); rest(16, 5, 40); hop(20, 6);
+HOPS.push([20, 21, ...at(6), ...at(6), 120, 1], [21, 21.7, ...at(6), ...at(6), 45, 1], [21.7, 24, ...at(6), ...at(6), 0, 1]);
+hop(26, 7); slip(26, 7); HOPS.push([28, 30, ...at(6), ...at(8), 330, 1]); hop(32, 9); rest(32, 9, 40); hop(36, 10); hop(38, 11); slip(38, 11);
+HOPS.push([40, 48, ...at(10), 540, SUMMIT - R, 800, 1], [48, 49, 540, SUMMIT - R, 540, SUMMIT - R, 170, 1], [49, 49.7, 540, SUMMIT - R, 540, SUMMIT - R, 60, 1]);
 function ball(t) {
   const b = t / B;
   for (const [a, z, x0, y0, x1, y1, h, k] of HOPS) if (b >= a && b < z) {
@@ -25,7 +28,7 @@ function ball(t) {
   return [540, SUMMIT - R];
 }
 // where the camera looks, softened so it glides rather than steps
-const EYE = [[0, 570], [2, 570], [4, 0], ...[1, 2, 3, 4, 5, 6].map((i) => [4 + 2 * i, top(i)]), [20, top(6)], [22, top(7)], [24, top(6) - 170], [26, top(8)], [28, top(9)], [30, top(10)], [32, top(11)], [34, top(10) - 200], [40, SUMMIT - 410]];
+const EYE = [[0, 570], [2, 570], [4, 0], [6, top(1)], [8, top(2)], [10, top(3)], [12, top(4)], [14, top(4)], [16, top(5)], [18, top(5)], [20, top(6)], [24, top(6)], [26, top(7)], [28, top(6) - 170], [30, top(8)], [32, top(9)], [34, top(9)], [36, top(10)], [38, top(11)], [40, top(10) - 200], [48, SUMMIT - 410]];
 const eye0 = (b) => { for (let i = 1; i < EYE.length; i++) if (b < EYE[i][0]) return lerp(EYE[i - 1][1], EYE[i][1], clamp01((b - EYE[i - 1][0]) / (EYE[i][0] - EYE[i - 1][0]))); return SUMMIT - 410; };
 const eye = (t) => { let s = 0; for (let i = -5; i <= 5; i++) s += eye0((t + i * 0.09) / B); return s / 11; };
 
@@ -82,7 +85,7 @@ kit.scene('climb', {
       '<svg class="art cl-stars" viewBox="0 0 1080 1920">' + stars + '</svg><svg class="art cl-far" viewBox="0 0 1080 1920">' + ridge(900, 420, 11, 7) + '</svg><svg class="art cl-near" viewBox="0 0 1080 1920">' + ridge(1150, 480, 17, 6) + '</svg>' +
       '<div class="cl-world" style="position:absolute;left:0;top:0;width:0;height:0">' + cliff +
         '<svg style="position:absolute;left:0;top:' + BASE + 'px;width:10px;height:10px;overflow:visible" viewBox="0 0 10 10"><rect x="-1000" y="0" width="3080" height="800" style="fill:' + mix('second', 'ground', 9) + '"/>' + grass + '<path d="M-1000 0H2080" style="stroke:var(--second);stroke-width:8"/></svg>' +
-        ledges +
+        ledges + NOTES.map(([i, , , a, b]) => '<div class="cl-note" style="position:absolute;left:60px;width:960px;top:' + (top(i) + 222) + 'px;text-align:' + (side(i) ? 'right' : 'left') + '"><p style="margin:0;' + D + 'font-size:104px;color:var(--main)">' + a + '</p><p style="margin:2px 0 0;' + D + 'font-size:70px">' + b + '</p></div>').join('') +
         '<div class="cl-top" style="position:absolute;left:0;top:' + W0 + 'px;width:1080px;height:1920px"><svg class="art" viewBox="0 0 1080 1920"><defs><linearGradient id="climb-beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--second);stop-opacity:.34"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs>' + lamp(130) + lamp(950) + beam(130, 420) + beam(950, 560) + '</svg>' +
           '<div class="cl-conf" style="position:absolute;left:0;top:-200px;width:1080px;height:1752px;overflow:hidden">' + conf + '</div>' + '<div style="position:absolute;left:0;top:0;width:1080px;height:1556px;overflow:hidden">' + bank(C.back, 930, 640) + bank(C.front, 1325, 240) + '</div>' +
           '<div style="position:absolute;left:-1000px;width:3080px;top:1552px;height:16px;background:var(--second)"></div></div>' +
@@ -95,18 +98,19 @@ kit.scene('climb', {
         ['Wins', 'Goals'].map((w) => '<div style="display:flex;align-items:center;gap:24px"><span class="cl-n" style="' + D + 'display:inline-block;font-size:170px;color:var(--main);font-variant-numeric:tabular-nums">0</span><span style="' + D + 'font-size:62px">' + w + '</span></div>').join('') + '</div></div>' +
       '<div class="words center cl-seven" style="top:110px;gap:0"><p style="' + D + 'font-size:300px;color:var(--main)">7</p><p style="' + D + 'font-size:112px">wins in a row</p></div>' +
       '<div class="words center cl-wins" style="top:1130px;gap:10px"><p style="' + D + 'font-size:330px;color:var(--main)">566</p><p style="' + D + 'font-size:120px">ball wins</p><p style="font-size:42px;margin-top:14px">in the last 8 games alone</p></div>' +
+      '<div class="words center cl-every" style="top:1130px;gap:10px"><p style="' + D + 'font-size:120px">Scored in</p><p style="' + D + 'font-size:300px;color:var(--main)">all 12</p><p style="' + D + 'font-size:120px">games</p></div>' +
       '<div class="cl-stamp" style="position:absolute;left:0;width:1080px;top:236px;text-align:center"><span style="display:inline-block;padding:22px 34px 14px;border-radius:22px;background:var(--main);color:var(--ground);white-space:nowrap;' + D + 'font-size:228px">Promoted!</span></div>' +
       '<div class="words center cl-end" style="top:1640px;gap:20px"><p style="' + D + 'font-size:78px">12 games · 10 wins · 44 goals</p><p class="eyebrow" style="font-size:40px">Rayleigh FC Pumas U10 · 2026–27</p></div>' +
       '</div>'));
     const q = (c) => kit.stage.querySelector('.cl-' + c), all = (c) => [...kit.stage.querySelectorAll('.cl-' + c)];
-    for (const k of ['glow', 'stars', 'far', 'near', 'world', 'top', 'ring', 'ball', 'title', 'hud', 'seven', 'wins', 'stamp', 'end', 'conf']) this[k] = q(k);
-    this.rocks = all('rock').map((e) => [e, +e.dataset.y]); this.tail = all('tail'); this.n = all('n'); this.bulbs = all('bulb'); this.beams = all('beam'); this.kids = all('kid'); this.banks = all('bank'); this.bitEls = all('bit');
+    for (const k of ['glow', 'stars', 'far', 'near', 'world', 'top', 'ring', 'ball', 'title', 'hud', 'seven', 'wins', 'every', 'stamp', 'end', 'conf']) this[k] = q(k);
+    this.rocks = all('rock').map((e) => [e, +e.dataset.y]); this.tail = all('tail'); this.notes = all('note'); this.n = all('n'); this.bulbs = all('bulb'); this.beams = all('beam'); this.kids = all('kid'); this.banks = all('bank'); this.bitEls = all('bit');
     this.ledges = all('ledge').map((e) => ({ e, lit: e.querySelector('.cl-lit'), word: e.querySelector('.cl-word'), score: e.querySelector('.cl-score') }));
   },
   render(t) {
-    const zo = eio(seg(t, 8.2, 9.05)) * (1 - eio(seg(t, 10.0, 10.8)));
+    const zo = eio(seg(t, 10.2, 11.05)) * (1 - eio(seg(t, 12.0, 12.8)));
     const kick = t > HIT && t < HIT + 0.45 ? Math.sin((t - HIT) * 55) * 16 * Math.pow(1 - (t - HIT) / 0.45, 2) : 0;
-    const z = Math.pow(0.44, zo) * (1 + 0.025 * eio(seg(t, HIT + 1, 27))), cy = lerp(eye(t), -1287, zo), up = clamp01((570 - cy) / 8580);
+    const z = Math.pow(0.44, zo) * (1 + 0.025 * eio(seg(t, HIT + 1, 31))), cy = lerp(eye(t), -1287, zo), up = clamp01((570 - cy) / (980 - SUMMIT));
     const ay = 1150 + kick, y0 = cy + (0 - ay) / z, y1 = cy + (1920 - ay) / z;
     this.world.style.transform = 'translate(' + (540 - 540 * z).toFixed(2) + 'px,' + (ay - cy * z).toFixed(2) + 'px) scale(' + z.toFixed(4) + ')';
     this.world.style.transformOrigin = '0 0';
@@ -117,37 +121,38 @@ kit.scene('climb', {
 
     // games light up as the ball lands; the two defeats give way
     this.ledges.forEach((L, i) => {
-      const [, us, them] = C.games[i], win = us > them, T = LAND[i], a = eo(seg(t, UP[i], UP[i] + 0.35)), l = eo(seg(t, T, T + 0.12)), y = top(i);
+      const [, us, them] = C.games[i], win = us > them, T = LAND[i], G = LIT[i], a = eo(seg(t, UP[i], UP[i] + 0.35)), l = eo(seg(t, G, G + 0.12)), y = top(i);
       const seen = a > 0 && y + 320 > y0 && y - 120 < y1; L.e.style.display = seen ? '' : 'none'; if (!seen) return;
-      const dip = t > T ? 18 * Math.exp(-(t - T) * 7) * Math.sin((t - T) * 20 + 0.4) : 0, slip = win ? 0 : eob(seg(t, T + 0.08, T + 0.55), 1.6);
-      L.e.style.opacity = a; L.e.style.transform = 'translate(' + (lerp(side(i) ? 90 : -90, 0, a)).toFixed(1) + 'px,' + (dip + slip * 14).toFixed(1) + 'px) rotate(' + (-7 * slip).toFixed(2) + 'deg)';
+      const D0 = t > G ? G : T, dip = t > T ? 18 * Math.exp(-(t - D0) * 7) * Math.sin((t - D0) * 20 + 0.4) : 0, sway = G > T && t > T && t < G + 0.2 ? 5 * Math.sin((t - T) * 9) * (1 - seg(t, G, G + 0.2)) * eo(seg(t, T, T + 0.15)) : 0, slip = win ? 0 : eob(seg(t, T + 0.08, T + 0.55), 1.6);
+      L.e.style.opacity = a * (1 - eo(seg(t, 20, 20.3))); L.e.style.transform = 'translate(' + (lerp(side(i) ? 90 : -90, 0, a)).toFixed(1) + 'px,' + (dip + slip * 14).toFixed(1) + 'px) rotate(' + (-7 * slip + sway).toFixed(2) + 'deg)';
       L.lit.style.opacity = l; L.word.style.color = win && l > 0.45 ? 'var(--ground)' : 'var(--second)'; L.score.style.color = win && l > 0.45 ? 'var(--ground)' : 'var(--second)';
-      const p = eob(seg(t, T, T + 0.26), 2.2); L.score.style.opacity = l; L.score.style.transform = 'scale(' + lerp(1.25, 1, p).toFixed(3) + ')'; L.score.style.transformOrigin = '100% 50%';
+      const p = eob(seg(t, G, G + 0.26), 2.2); L.score.style.opacity = l; L.score.style.transform = 'scale(' + lerp(1.25, 1, p).toFixed(3) + ')'; L.score.style.transformOrigin = '100% 50%';
     });
 
     // the ball, its tail and the ring where it lands on top
-    const [bx, by] = ball(t), [px, py] = ball(t - 0.02), sp = Math.min(1, Math.hypot(bx - px, by - py) / 40), rest = t > 41.7 * B || (t > 17.7 * B && t < 20 * B);
-    const spin = rest ? (t > 25 * 0.5 ? 0 : 20) : ((bx * 0.9 - by * 0.32) % 360), st = 1 + 0.1 * sp, ang = Math.atan2(by - py, bx - px) * 57.3;
+    const [bx, by] = ball(t), [px, py] = ball(t - 0.02), sp = Math.min(1, Math.hypot(bx - px, by - py) / 40), still = t > 49.7 * B || (t > 21.7 * B && t < 24 * B);
+    const spin = still ? (t > 15 ? 0 : 20) : ((bx * 0.9 - by * 0.32) % 360), st = 1 + 0.1 * sp, ang = Math.atan2(by - py, bx - px) * 57.3;
     this.ball.setAttribute('transform', 'translate(' + bx.toFixed(1) + ' ' + by.toFixed(1) + ') rotate(' + ang.toFixed(1) + ') scale(' + st.toFixed(3) + ' ' + (1 / st).toFixed(3) + ') rotate(' + (spin - ang).toFixed(1) + ')');
     this.tail.forEach((c, i) => { const k = (i + 1) * 0.028, [x, y] = ball(t - k), f = 1 - i / 11; c.setAttribute('cx', x.toFixed(1)); c.setAttribute('cy', y.toFixed(1)); c.setAttribute('r', (R * 0.8 * f).toFixed(1)); c.style.fillOpacity = (0.34 * f * sp).toFixed(3); });
-    const hit = t >= HIT ? [HIT, 540, SUMMIT, 760] : (() => { let h = null; LAND.forEach((T, i) => { if (t >= T) h = [T, BX(i), top(i), 190]; }); return h; })();
+    const hit = t >= HIT ? [HIT, 540, SUMMIT, 760] : (() => { let h = null; LIT.forEach((T, i) => { if (t >= T) h = [T, BX(i), top(i), 190]; }); return h; })();
     if (hit) { const k = seg(t, hit[0], hit[0] + 0.5); this.ring.style.display = k < 1 ? '' : 'none'; const e = this.ring.firstChild; e.setAttribute('transform', 'translate(' + hit[1] + ' ' + hit[2] + ') scale(' + (40 + hit[3] * eo(k)).toFixed(1) + ')'); e.style.strokeOpacity = (0.9 * (1 - k)).toFixed(3); } else this.ring.style.display = 'none';
 
     // words and running totals
     const show = (e, v) => { e.style.opacity = v.toFixed(3); e.style.display = v > 0 ? '' : 'none'; };
     const off = ei(seg(t, 1.45, 1.8)); show(this.title, 1 - off); this.title.style.transform = 'translateY(' + (-60 * off).toFixed(1) + 'px) scale(' + lerp(1.03, 1, eo(seg(t, 0, 1.2))).toFixed(3) + ')';
-    show(this.hud, eo(seg(t, 1.8, 2.1)) * (1 - eo(seg(t, 8.15, 8.4)) + eo(seg(t, 10.3, 10.7))) * (1 - eo(seg(t, 18.7, 19.1))));
-    let w = 0, g = 0, lw = -9, lg = -9; C.games.forEach(([, us, them], i) => { if (t >= LAND[i]) { g += us; lg = LAND[i]; if (us > them) { w++; lw = LAND[i]; } } });
+    show(this.hud, eo(seg(t, 1.8, 2.1)) * (1 - eo(seg(t, 10.15, 10.4)) + eo(seg(t, 12.3, 12.7))) * (1 - eo(seg(t, 22.6, 23))));
+    let w = 0, g = 0, lw = -9, lg = -9; C.games.forEach(([, us, them], i) => { if (t >= LIT[i]) { g += us; lg = LIT[i]; if (us > them) { w++; lw = LIT[i]; } } });
     [[w, lw], [g, lg]].forEach(([v, T], i) => { this.n[i].textContent = v; this.n[i].style.transform = 'scale(' + (1 + 0.2 * Math.exp(-Math.max(0, t - T) * 9) * (T > 0 ? 1 : 0)).toFixed(3) + ')'; });
-    const s7 = eob(seg(t, 8.45, 8.85), 1.6); show(this.seven, eo(seg(t, 8.45, 8.6)) * (1 - eo(seg(t, 10.0, 10.25)))); this.seven.style.transform = 'scale(' + lerp(0.7, 1, s7).toFixed(3) + ')';
-    const s5 = eob(seg(t, 17.2, 17.6), 1.5); show(this.wins, eo(seg(t, 17.2, 17.35)) * (1 - eo(seg(t, 19.1, 19.35)))); this.wins.style.transform = 'scale(' + lerp(0.7, 1, s5).toFixed(3) + ')';
+    const s7 = eob(seg(t, 10.45, 10.85), 1.6); show(this.seven, eo(seg(t, 10.45, 10.6)) * (1 - eo(seg(t, 12.0, 12.25)))); this.seven.style.transform = 'scale(' + lerp(0.7, 1, s7).toFixed(3) + ')';
+[[this.wins, 20.3, 21.75], [this.every, 21.95, 23.5]].forEach(([e, T, Z]) => { show(e, eo(seg(t, T, T + 0.15)) * (1 - eo(seg(t, Z, Z + 0.2)))); e.style.transform = 'scale(' + lerp(0.7, 1, eob(seg(t, T, T + 0.4), 1.5)).toFixed(3) + ')'; });
+    this.notes.forEach((e, i) => { const [, T, Z] = NOTES[i], k = eob(seg(t, T, T + 0.3), 1.5); show(e, eo(seg(t, T, T + 0.12)) * (1 - eo(seg(t, Z, Z + 0.15)))); e.style.transform = 'translateY(' + lerp(26, 0, k).toFixed(1) + 'px)'; });
 
     // the summit: lights, the word, then the ten of them, two at a time
     this.bulbs.forEach((e, i) => { e.style.fillOpacity = lerp(0.14, 1, seg(t, HIT + (i > 7 ? 0.1 : 0), HIT + 0.15 + (i > 7 ? 0.1 : 0))); });
     this.beams.forEach((e, i) => { e.style.opacity = eo(seg(t, HIT + i * 0.1, HIT + 0.4 + i * 0.1)); });
     const st0 = eob(seg(t, HIT, HIT + 0.34), 1.9); show(this.stamp, seg(t, HIT, HIT + 0.05)); this.stamp.style.transform = 'rotate(' + lerp(-13, -3.5, st0).toFixed(2) + 'deg) scale(' + lerp(2.1, 1, st0).toFixed(3) + ')';
     this.banks.forEach((e, i) => { const k = eo(seg(t, HIT + 0.45 + i * 0.12, HIT + 0.95 + i * 0.12)); e.style.transform = 'translateY(' + lerp(700, 0, k).toFixed(1) + 'px)'; e.style.opacity = seg(t, HIT + 0.4, HIT + 0.5); });
-    this.kids.forEach((e, i) => { const T = HIT + 1 + [2, 1, 0, 1, 2][i % 5] * 0.25 + (i > 4 ? 0.75 : 0), k = eob(seg(t, T, T + 0.36), 1.7), hop = t > 23 ? 16 * Math.abs(Math.sin((t - 23) * 3.1416 + (i % 2) * 1.5708)) * Math.min(1, t - 23) * (1 - seg(t, 26, 26.5)) : 0; e.style.transform = 'translateY(' + (lerp(420, 0, k) + 14 - hop * 0.6).toFixed(1) + 'px)'; });
+    this.kids.forEach((e, i) => { const T = HIT + 1 + [2, 1, 0, 1, 2][i % 5] * 0.25 + (i > 4 ? 0.75 : 0), k = eob(seg(t, T, T + 0.36), 1.7), hop = t > 27 ? 16 * Math.abs(Math.sin((t - 27) * 3.1416 + (i % 2) * 1.5708)) * Math.min(1, t - 27) * (1 - seg(t, 30, 30.5)) : 0; e.style.transform = 'translateY(' + (lerp(420, 0, k) + 14 - hop * 0.6).toFixed(1) + 'px)'; });
     const en = eo(seg(t, HIT + 2.5, HIT + 2.9)); show(this.end, en); this.end.style.transform = 'translateY(' + lerp(30, 0, en).toFixed(1) + 'px)';
     this.conf.style.display = t > HIT ? '' : 'none';
     if (t > HIT) this.bits.forEach((c, i) => { const u = t - HIT - c.d; this.bitEls[i].style.transform = 'translate(' + (c.x + Math.sin(u * 2.4 + c.s) * c.w).toFixed(1) + 'px,' + (u < 0 ? -80 : -70 + ((u * c.v) % 1900)).toFixed(1) + 'px) rotate(' + ((u * 190 + c.s * 57) % 360).toFixed(1) + 'deg) scaleX(' + Math.cos(u * 4 + c.s).toFixed(2) + ')'; });

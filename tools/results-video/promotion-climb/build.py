@@ -12,7 +12,7 @@ data={'games':games,'back':['Eryk','Fletcher','George','Hudson','Luke'],'front':
 SRC='/home/claude/pumas/tools/results-video/src-latest/'
 scn=json.load(open(SRC+'scenes.json'))
 scn['look']='One unbroken climb: a football bounces up a faceted night cliff, a ledge for every game, to floodlights and the whole squad at the summit'
-scn['scenes']=[{'id':'climb','name':'The climb','dur':27,'desc':'Twelve games, one climb: each result lights a ledge as the ball lands on it, seven wins in a row, two slips, 566 ball wins in the last 8 games on the final leap, then Promoted! and all ten Pumas together. 12 games, 10 wins, 44 goals.'}]
+scn['scenes']=[{'id':'climb','name':'The climb','dur':31,'desc':'Twelve games, one climb: each result lights a ledge as the ball lands on it, six goals from six scorers, two comeback wins, seven wins in a row, two slips, 566 ball wins in the last 8 games and scored in all 12 games on the final leap, then Promoted! and all ten Pumas together. 12 games, 10 wins, 44 goals.'}]
 F='film/'; shutil.rmtree(F,ignore_errors=True)
 for d in ('modules','assets','artifact-type'): os.makedirs(F+d)
 os.makedirs('docs',exist_ok=True)
