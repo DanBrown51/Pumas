@@ -12,7 +12,15 @@ Parents can't create matches: the page only offers the match in the `FIXTURE` co
 At full time they tap "Send to Dan", which sends a WhatsApp message ending in a `PUMAS-DATA {...}` line.
 Import: save the message to a file, `python3 tools/scorer_import.py msg.txt writes.json`, then write those docs to the tracker db (ArtifactData batch), then run the normal full-time routine.
 
-## Results video template (tools/results-video/src-latest)
+## Full-time film (tools/results-video/v3) - use this one, since 21 Dec 2026
+One move through the match: kick-off to full time with each goal at its minute, pull back over the whole game, full time, match stats, award cards, outro. Nothing is timed by hand.
+1. `python3 tools/results-video/v3/full_time.py trk out` - prints the plan, any `CHECK:` warnings to tell Dan, and which pictures to copy.
+2. `python3 tools/results-video/v3/preview.py sheet.png all 270 out/film --sound` - look at the sheet; `faults` should be [].
+3. Create a Motion film, copy_asset the printed ids from the printed film (10 a call), save {name: new id} as ids.json, run step 1 again with `--assets ids.json`.
+4. db_write_files every `out/docs/<collection>__<doc>.json` to `<collection>/<doc>`, film__script last.
+Automatic: hat-trick and clean-sheet stamps, "Level!", "In front!", "Pulled one back", half-time score, territory (10+ switches; otherwise the ball's drift is decoration and no territory is claimed), shots scene (5+ marked spots), Zac's clean-sheet card, one card if both awards go to one player, a different key and loop each week. `testall.py` builds every game of the season. `--match <id>` rebuilds an older one.
+
+## Older template (kept: v3 reuses its cards, outro, shots and data builders)
 Copy these modules into each new result film, refresh `window.RES` in shared.js, and set GT/KF/WIN (scene-score.js) and EV/win (score.js) from the goal minutes.
 - Hat-trick stamp: automatic when a Pumas player scores three.
 - Clean sheet (opposition scored 0): "Clean sheet!" stamp over their 0 at full time (automatic), plus list `keeper` (scene-keeper.js, 3.84s) in scenes.json after the award cards. If Zac already has an award card, skip `keeper` and add " · clean sheet" to his award label.
