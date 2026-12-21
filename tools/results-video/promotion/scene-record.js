@@ -18,7 +18,7 @@ kit.scene('record', {
       big(30, SN.gf, 'Scored') + big(370, SN.ga, 'Conceded') + big(710, SN.gf - SN.ga, 'Goal diff', true) +
       '<div class="words center rc-fl" style="top:1250px;opacity:0"><p class="eyebrow" style="font-size:28px">Every result · first to latest</p></div>' + form +
       '<div class="words center rc-foot" style="top:1520px;gap:16px;opacity:0"><p class="sub" style="font-size:40px;color:var(--second)">Biggest win <b style="color:var(--main)">' + SN.big + '</b></p>' +
-      '<p class="sub" style="font-size:40px;color:var(--second)">Hat-tricks <b style="color:var(--main)">' + SN.hats.join(' & ') + '</b> · <b style="color:var(--main)">' + SN.scorers + '</b> different scorers</p></div>' +
+      '<p class="sub" style="font-size:40px;color:var(--second)"><b style="color:var(--main)">' + SN.gpg + '</b> goals a game · <b style="color:var(--main)">' + SN.l + '</b> defeats all season</p></div>' +
       '</div>'));
     const q = (c) => kit.stage.querySelector('.rc-' + c);
     this.head = q('head').style; this.fl = q('fl').style; this.foot = q('foot').style;

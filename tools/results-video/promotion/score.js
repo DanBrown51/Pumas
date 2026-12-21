@@ -26,17 +26,15 @@ kit.score(function (S, T) {
   S.drum('crash', { t: rc + 3.4, vel: 66 }); S.fx('whoosh', rc + 3.55, { dur: 0.5, vel: 34 });
   S.drums({ snare: 'xxxx' }, { from: 18.5, step: 0.125, repeat: 1, vel: 72 });
 
-  // season leaders: a hit for each card, then the awards line
-  const ld = T.leaders;
+  // team effort: a hit for each tile, then One team / Ten Pumas
+  const tm = T.team;
   S.drums({ kick: 'x.x.x.x.x.x', clap: '..x...x...x' }, { from: 19, repeat: 1, vel: 72 });
   S.drums({ openhat: '.x.x.x.x.x.x.x.x.x.x.x' }, { from: 19, step: 0.5, repeat: 1, vel: 40 });
-  [0, 1, 2, 3].forEach((i) => {
-    const t = ld + 0.35 + i * 0.84;
-    S.fx('whoosh', t - 0.08, { dur: 0.3, vel: 40, pitch: 1.3 });
-    S.drum('kick', { t, vel: 104 }); S.drum('crash', { t, vel: 70 + i * 6 });
-    S.fx('pop', t + 0.75, { vel: 54, pitch: 1.1 + i * 0.06 });
+  [0, 1, 2, 3, 4, 5].forEach((i) => {
+    const t = tm + 0.35 + i * 0.4;
+    S.drum('kick', { t, vel: 96 + i * 2 }); S.fx('pop', t + 0.02, { vel: 50, pitch: 0.95 + i * 0.07 });
   });
-  S.fx('thud', ld + 3.95, { vel: 80 }); S.drum('clap', { t: ld + 3.95, vel: 90 }); S.fx('sparkle', ld + 4.0, { vel: 46 });
+  S.drum('crash', { t: tm + 3.0, vel: 96 }); S.drum('clap', { t: tm + 3.0, vel: 96 }); S.fx('thud', tm + 3.0, { vel: 90 }); S.fx('sparkle', tm + 3.08, { vel: 50 });
   S.drums({ snare: 'xxxxxxxxxxxxxxxx' }, { from: 28, step: 0.125, repeat: 1, vel: 74 });
   S.drums({ tom: 'x.x.xxxx' }, { from: 29, step: 0.125, repeat: 1, vel: 84 });
 
